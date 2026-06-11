@@ -1,0 +1,8 @@
+<!-- Fichier: LocalPaths.props -->
+<Project>
+  <PropertyGroup>
+    <MySharedPath>C:\Users\Zizou\Desktop\MySecurityAssistant\Src\Shared</MySharedPath>
+    <MySensorsPath>C:\Users\Zizou\Desktop\MySecurityAssistant\Src\Backend_CPP\Backend_Core\Sensors</MySensorsPath>
+    <MyKrabsPath>C:\vcpkg\installed\x64-windows\include</MyKrabsPath>
+  </PropertyGroup>
+</Project>

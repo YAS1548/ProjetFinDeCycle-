@@ -1,0 +1,3777 @@
+{
+
+
+  "scenarios": {
+    "PowerShell Encoded Command": {
+      "name": "PowerShell Encoded Command",
+      "description": "Encoded PowerShell execution detected",
+      "severity": "HIGH",
+      "base_score": 0.82,
+      "mitre_tactic": "TA0002",
+      "mitre_technique": "T1059.001",
+      "time_window_ms": 60000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "powershell.exe" ],
+          "command_line_contains": [ "-enc", "-encodedcommand" ]
+        }
+      ],
+      "message": "PowerShell a été lancé avec une commande encodée en Base64. Cette technique est utilisée par les malwares pour masquer leur code et contourner les détections basées sur des signatures.",
+      "questions": [
+        {
+          "question": "Est-ce dangereux ?",
+          "answer": "Ça peut l’être. Une commande encodée est souvent un signe de tentative de dissimulation. Il faut analyser ce qu’elle contient avant de décider."
+        },
+        {
+          "question": "Est-ce que mon ordinateur est infecté ?",
+          "answer": "Pas forcément. Cette alerte signale un comportement suspect, mais pas une infection confirmée. Il est recommandé de vérifier rapidement avec un antivirus et d’analyser la situation."
+        },
+        {
+          "question": "Pourquoi la commande est encodée ?",
+          "answer": "La commande est encodée pour masquer son contenu réel. C’est une technique utilisée pour éviter d’être détecté, notamment par des logiciels malveillants."
+        }
+      ],
+      "plus": [
+        {
+          "question": "Comment l'attaque s'est-elle déroulée étape par étape ?",
+          "answer": "__TIMELINE_RECONSTRUCTION__"
+        }
+      ],
+      "recommendations": [
+        "Décoder la commande Base64 immédiatement pour analyser son contenu réel (CyberChef ou PowerShell : [System.Text.Encoding]::Unicode.GetString([System.Convert]::FromBase64String('...'))).",
+        "Vérifier le processus parent : s'il s'agit d'un navigateur, document Office ou script, l'infection est probable.",
+        "Consulter les logs ScriptBlock PowerShell (Event ID 4104) pour reconstituer la chaîne d'exécution complète.",
+        "Rechercher des fichiers créés ou modifiés dans %TEMP%, %APPDATA% et %PUBLIC% dans les 5 minutes précédant l'événement.",
+        "Vérifier si d'autres processus PowerShell sont actifs sur la même machine."
+      ],
+      "priority_action": "Décoder et analyser la commande Base64 avant toute décision de blocage.",
+      "references": [
+        "MITRE ATT&CK T1059.001 — Command and Scripting Interpreter: PowerShell",
+        "MITRE ATT&CK T1027 — Obfuscated Files or Information"
+      ]
+    },
+    "Office Spawned LOLBin": {
+      "name": "Office Spawned LOLBin",
+      "description": "Office application spawned a suspicious scriptable LOLBin",
+      "severity": "HIGH",
+      "base_score": 0.86,
+      "mitre_tactic": "TA0002",
+      "mitre_technique": "T1204.002",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "parent_names": [ "winword.exe", "excel.exe", "powerpnt.exe", "outlook.exe" ],
+          "process_names": [ "powershell.exe", "cmd.exe", "wscript.exe", "cscript.exe", "mshta.exe", "rundll32.exe", "regsvr32.exe" ]
+        }
+      ],
+      "message": "Une application Office a lancé un interpréteur de script ou LOLBin. Ce comportement est caractéristique d'une macro malveillante ou d'un document piégé (phishing, maldoc).",
+      "questions": [
+        {
+          "question": "C’est quoi cette alerte ?",
+          "answer": "Cette alerte indique qu’une application Office comme Word, Excel, PowerPoint ou Outlook a lancé un programme système suspect. Cela peut arriver avec un document piégé ou une macro malveillante."
+        },
+        {
+          "question": "Est-ce que le document que j’ai ouvert est dangereux ?",
+          "answer": "C’est possible. L’alerte ne confirme pas à elle seule une infection, mais elle montre un comportement très suspect. Le document doit être isolé et analysé."
+        },
+        {
+          "question": "Pourquoi Word ou Excel lancerait PowerShell ou cmd ?",
+          "answer": "Normalement, ce n’est pas un comportement courant pour un utilisateur classique. Des attaquants utilisent parfois des macros ou des documents piégés pour lancer ces outils et exécuter des commandes cachées."
+        }
+      ],
+      "recommendations": [
+        "Identifier le document Office ouvert juste avant l'événement et l'isoler pour analyse.",
+        "Vérifier si l'utilisateur a reçu un email avec pièce jointe suspecte — examiner la messagerie.",
+        "Analyser les arguments du processus enfant pour comprendre ce qui a été exécuté.",
+        "Chercher des fichiers créés dans %TEMP% ou %APPDATA% par le processus enfant.",
+        "Bloquer les macros Office par GPO si ce n'est pas déjà fait (Attack Surface Reduction Rules).",
+        "Isoler la machine si un payload secondaire a été détecté ou si le réseau est contacté."
+      ],
+      "priority_action": "Identifier et mettre en quarantaine le document Office ayant déclenché l'exécution.",
+      "references": [
+        "MITRE ATT&CK T1204.002 — User Execution: Malicious File",
+        "MITRE ATT&CK T1566.001 — Phishing: Spearphishing Attachment"
+      ]
+    },
+    "WMI Spawned Suspicious Child": {
+      "name": "WMI Spawned Suspicious Child",
+      "description": "WMI launched a suspicious child process",
+      "severity": "HIGH",
+      "base_score": 0.82,
+      "mitre_tactic": "TA0008",
+      "mitre_technique": "T1047",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "parent_names": [ "wmiprvse.exe", "wmic.exe" ],
+          "process_names": [ "powershell.exe", "cmd.exe", "wscript.exe", "cscript.exe", "rundll32.exe", "regsvr32.exe", "mshta.exe" ]
+        }
+      ],
+      "message": "WMI a lancé un processus suspect. WMI est fréquemment utilisé pour l'exécution distante, la persistance et le mouvement latéral car ses processus enfants semblent légitimes.",
+      "questions": [
+        {
+          "question": "C’est quoi WMI ?",
+          "answer": "C’est un outil Windows utilisé pour gérer et contrôler les machines, souvent à distance."
+        },
+        {
+          "question": "Pourquoi c’est suspect ?",
+          "answer": "Parce qu’un programme inhabituel a été lancé via WMI, ce qui peut indiquer une attaque ou un accès à distance."
+        },
+        {
+          "question": "Est-ce que quelqu’un contrôle mon ordinateur ?",
+          "answer": "C’est possible. WMI est souvent utilisé par des attaquants pour exécuter des commandes à distance."
+        }
+      ],
+      "recommendations": [
+        "Vérifier si l'appel WMI provient d'une machine distante (logs WMI Event ID 4688 + audit réseau).",
+        "Analyser la commande WMI exécutée dans les journaux Windows (Microsoft-Windows-WMI-Activity/Operational).",
+        "Chercher des abonnements WMI persistants : Get-WMIObject -Namespace root\\subscription -Class __EventFilter.",
+        "Vérifier les connexions réseau actives au moment de l'événement (mouvement latéral possible).",
+        "Si origine distante confirmée, isoler la machine source également."
+      ],
+      "priority_action": "Vérifier si l'exécution WMI est locale ou distante — détermine l'étendue de la compromission.",
+      "references": [
+        "MITRE ATT&CK T1047 — Windows Management Instrumentation",
+        "MITRE ATT&CK T1021.006 — Remote Services: Windows Remote Management"
+      ]
+    },
+    "Mshta Remote Execution": {
+      "name": "Mshta Remote Execution",
+      "description": "mshta used to retrieve or execute remote content",
+      "severity": "HIGH",
+      "base_score": 0.84,
+      "mitre_tactic": "TA0002",
+      "mitre_technique": "T1218.005",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "mshta.exe" ],
+          "command_line_contains": [ "http://", "https://", ".hta", "vbscript:" ]
+        }
+      ],
+      "message": "mshta.exe a été utilisé pour exécuter du contenu distant ou un script VBScript inline. Cette technique (Living-off-the-Land) contourne AppLocker et les protections basées sur les extensions.",
+      "questions": [
+        {
+          "question": "C’est quoi mshta.exe ?",
+          "answer": "C’est un outil Windows qui permet d’exécuter des scripts ou fichiers HTML spéciaux."
+        },
+        {
+          "question": "Pourquoi il est dangereux ?",
+          "answer": "Il peut exécuter du code venant d’Internet, souvent utilisé par des malwares."
+        },
+        {
+          "question": "Est-ce que ça vient d’un site web ?",
+          "answer": "Oui souvent. Cela peut venir d’un lien ou d’un fichier téléchargé."
+        }
+      ],
+      "recommendations": [
+        "Extraire et analyser l'URL ou le script VBScript passé en argument à mshta.exe.",
+        "Bloquer la connexion vers le serveur distant si une URL est identifiée.",
+        "Vérifier les fichiers .hta créés récemment sur le système.",
+        "Analyser le trafic réseau sortant initié par mshta.exe.",
+        "Appliquer une règle ASR (Attack Surface Reduction) pour bloquer mshta.exe : règle ID d4f940ab-401b-4efc-aadc-ad5f3c50688a."
+      ],
+      "priority_action": "Extraire l'URL ou le contenu VBScript et bloquer la source distante immédiatement.",
+      "references": [
+        "MITRE ATT&CK T1218.005 — System Binary Proxy Execution: Mshta",
+        "MITRE ATT&CK T1059.005 — Command and Scripting Interpreter: Visual Basic"
+      ]
+    },
+    "Regsvr32 Scriptlet Download": {
+      "name": "Regsvr32 Scriptlet Download",
+      "description": "regsvr32 scriptlet download or remote execution detected",
+      "severity": "HIGH",
+      "base_score": 0.86,
+      "mitre_tactic": "TA0002",
+      "mitre_technique": "T1218.010",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "regsvr32.exe" ],
+          "command_line_contains": [ "/i:", "scrobj.dll" ],
+          "match_all": true
+        }
+      ],
+      "message": "regsvr32.exe a été utilisé pour télécharger et exécuter un scriptlet COM distant via scrobj.dll. Cette technique 'Squiblydoo' contourne les listes blanches d'applications.",
+      "questions": [
+        {
+          "question": "C’est quoi regsvr32 ?",
+          "answer": "C’est un outil Windows utilisé pour enregistrer des fichiers système (DLL)."
+        },
+        {
+          "question": "Pourquoi il télécharge quelque chose ?",
+          "answer": "Normalement il ne devrait pas. Les attaquants l’utilisent pour télécharger du code malveillant."
+        },
+        {
+          "question": "Est-ce une attaque cachée ?",
+          "answer": "Oui, cette technique permet de contourner les protections de sécurité."
+        }
+      ],
+      "recommendations": [
+        "Extraire l'URL du scriptlet passée après /i: et analyser son contenu.",
+        "Bloquer immédiatement les connexions sortantes vers le serveur hébergeant le scriptlet.",
+        "Vérifier les DLLs chargées par regsvr32.exe dans les logs Sysmon (Event ID 7).",
+        "Chercher des fichiers .sct créés localement sur le système.",
+        "Bloquer regsvr32.exe pour les utilisateurs standards via AppLocker ou WDAC."
+      ],
+      "priority_action": "Bloquer la connexion vers le serveur de scriptlet et analyser le contenu téléchargé.",
+      "references": [
+        "MITRE ATT&CK T1218.010 — System Binary Proxy Execution: Regsvr32",
+        "MITRE ATT&CK T1105 — Ingress Tool Transfer"
+      ]
+    },
+    "Rundll32 Suspicious Arguments": {
+      "name": "Rundll32 Suspicious Arguments",
+      "description": "rundll32 launched with suspicious remote or script-like arguments",
+      "severity": "HIGH",
+      "base_score": 0.80,
+      "mitre_tactic": "TA0002",
+      "mitre_technique": "T1218.011",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "rundll32.exe" ],
+          "command_line_contains": [ "javascript:", "http://", "https://", ".dll," ]
+        }
+      ],
+      "message": "rundll32.exe a été lancé avec des arguments suspects (JavaScript inline ou URL distante). Cette technique permet d'exécuter du code sans écrire de fichier sur le disque.",
+      "questions": [
+        {
+          "question": "C’est quoi rundll32 ?",
+          "answer": "C’est un programme Windows qui exécute des fonctions dans des fichiers DLL."
+        },
+        {
+          "question": "Pourquoi c’est suspect ici ?",
+          "answer": "Parce qu’il est utilisé avec des arguments inhabituels comme des scripts ou des liens Internet."
+        },
+        {
+          "question": "Est-ce dangereux ?",
+          "answer": "Oui, cela peut servir à exécuter du code malveillant sans laisser de trace."
+        }
+      ],
+      "recommendations": [
+        "Analyser la ligne de commande complète pour extraire le payload JavaScript ou l'URL.",
+        "Vérifier les DLLs chargées par ce processus (Sysmon Event ID 7).",
+        "Contrôler les connexions réseau établies par rundll32.exe.",
+        "Chercher des processus enfants créés par rundll32.exe.",
+        "Appliquer une règle ASR pour bloquer les appels JavaScript via rundll32.exe."
+      ],
+      "priority_action": "Analyser la ligne de commande complète et bloquer les connexions réseau associées.",
+      "references": [
+        "MITRE ATT&CK T1218.011 — System Binary Proxy Execution: Rundll32",
+        "MITRE ATT&CK T1059.007 — Command and Scripting Interpreter: JavaScript"
+      ]
+    },
+    "Scheduled Task Creation": {
+      "name": "Scheduled Task Creation",
+      "description": "schtasks used to create persistence",
+      "severity": "HIGH",
+      "base_score": 0.82,
+      "mitre_tactic": "TA0003",
+      "mitre_technique": "T1053.005",
+      "time_window_ms": 60000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "schtasks.exe" ],
+          "command_line_contains": [ "/create" ]
+        }
+      ],
+      "message": "Une tâche planifiée a été créée via schtasks.exe. Les malwares utilisent cette technique pour maintenir leur persistance et s'exécuter à des intervalles définis ou au démarrage.",
+      "questions": [
+        {
+          "question": "C’est quoi une tâche planifiée ?",
+          "answer": "C’est une action programmée pour s’exécuter automatiquement à un moment précis."
+        },
+        {
+          "question": "Pourquoi c’est suspect ?",
+          "answer": "Les malwares utilisent ça pour rester actifs même après redémarrage."
+        },
+        {
+          "question": "Est-ce que ça reste sur mon PC ?",
+          "answer": "Oui, cela permet au programme de se relancer automatiquement."
+        }
+      ],
+      "recommendations": [
+        "Identifier la tâche créée : schtasks /query /fo LIST /v | findstr 'Task Name\\|Task To Run'.",
+        "Vérifier le binaire ou script pointé par la tâche et analyser sa légitimité.",
+        "Comparer avec les tâches planifiées de référence de la machine.",
+        "Supprimer la tâche si non autorisée : schtasks /delete /tn 'NomDeTache' /f.",
+        "Auditer les tâches planifiées régulièrement via une solution de conformité."
+      ],
+      "priority_action": "Identifier et inspecter immédiatement la tâche créée et son payload associé.",
+      "references": [
+        "MITRE ATT&CK T1053.005 — Scheduled Task/Job: Scheduled Task",
+        "MITRE ATT&CK TA0003 — Persistence"
+      ]
+    },
+    "Service Creation via sc": {
+      "name": "Service Creation via sc",
+      "description": "Service creation or configuration change detected via sc.exe",
+      "severity": "HIGH",
+      "base_score": 0.82,
+      "mitre_tactic": "TA0003",
+      "mitre_technique": "T1543.003",
+      "time_window_ms": 60000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "sc.exe" ],
+          "command_line_contains": [ " create ", " config " ]
+        }
+      ],
+      "message": "Un service Windows a été créé ou modifié via sc.exe. La création de services est une technique de persistance classique permettant au malware de démarrer automatiquement avec Windows.",
+      "questions": [
+        {
+          "question": "C’est quoi un service Windows ?",
+          "answer": "C’est un programme qui fonctionne en arrière-plan automatiquement."
+        },
+        {
+          "question": "Pourquoi c’est dangereux ?",
+          "answer": "Un malware peut créer un service pour se lancer à chaque démarrage."
+        },
+        {
+          "question": "Est-ce que ça reste même après redémarrage ?",
+          "answer": "Oui, c’est justement le but d’un service."
+        }
+      ],
+      "recommendations": [
+        "Identifier le nom du service créé et le binaire associé (sc qc NomDuService).",
+        "Vérifier la signature numérique du binaire pointé par le service.",
+        "Consulter l'Event ID 4697 (Service installed) dans les journaux de sécurité Windows.",
+        "Supprimer le service si non autorisé : sc delete NomDuService.",
+        "Analyser le chemin du binaire — les services malveillants pointent souvent vers %TEMP% ou %APPDATA%."
+      ],
+      "priority_action": "Vérifier le binaire du service créé — chemin et signature numérique.",
+      "references": [
+        "MITRE ATT&CK T1543.003 — Create or Modify System Process: Windows Service",
+        "Windows Event ID 4697 — A service was installed in the system"
+      ]
+    },
+    "Registry Run Key Persistence": {
+      "name": "Registry Run Key Persistence",
+      "description": "Run key persistence value set in registry",
+      "severity": "HIGH",
+      "base_score": 0.80,
+      "mitre_tactic": "TA0003",
+      "mitre_technique": "T1547.001",
+      "conditions": [
+        {
+          "type": "REGISTRY_SET_VALUE",
+          "object_contains": [ "\\run", "\\runonce", "\\currentversion\\run", "\\currentversion\\runonce" ]
+        }
+      ],
+      "message": "Une valeur a été ajoutée dans une clé de registre Run. Ce mécanisme permet à un programme de démarrer automatiquement à chaque connexion utilisateur.",
+      "questions": [
+        {
+          "question": "C’est quoi le registre Windows ?",
+          "answer": "C’est une base de données qui stocke les paramètres du système."
+        },
+        {
+          "question": "Pourquoi modifier une clé Run ?",
+          "answer": "Pour lancer un programme automatiquement au démarrage."
+        },
+        {
+          "question": "Est-ce que c’est toujours dangereux ?",
+          "answer": "Non, mais c’est une technique très utilisée par les malwares."
+        }
+      ],
+      "recommendations": [
+        "Identifier la valeur ajoutée et le binaire pointé : HKCU/HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run.",
+        "Vérifier la signature numérique et la réputation du fichier exécutable.",
+        "Identifier le processus qui a effectué la modification (Sysmon Event ID 13).",
+        "Supprimer la valeur si non autorisée via regedit ou reg delete.",
+        "Vérifier aussi : HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce et les variantes 64/32 bits."
+      ],
+      "priority_action": "Identifier l'exécutable ciblé par la clé Run et vérifier sa légitimité.",
+      "references": [
+        "MITRE ATT&CK T1547.001 — Boot or Logon Autostart Execution: Registry Run Keys",
+        "MITRE ATT&CK TA0003 — Persistence"
+      ]
+    },
+    "Registry Service Persistence": {
+      "name": "Registry Service Persistence",
+      "description": "Service-related registry key created or modified",
+      "severity": "LOW",
+      "base_score": 0.35,
+      "mitre_tactic": "TA0003",
+      "mitre_technique": "T1543.003",
+      "conditions": [
+        {
+          "type": "REGISTRY_CREATE",
+          "object_contains": [ "\\services\\" ]
+        }
+      ],
+      "message": "Une clé de registre liée aux services Windows a été créée. Cela peut correspondre à l'installation d'un nouveau service légitime ou malveillant.",
+      "questions": [
+        {
+          "question": "C’est quoi cette alerte ?",
+          "answer": "Une modification a été faite dans le registre Windows pour créer un service."
+        },
+        {
+          "question": "Est-ce que c’est dangereux ?",
+          "answer": "Pas toujours, mais cela peut être utilisé par un malware pour se lancer automatiquement."
+        },
+        {
+          "question": "Que dois-je vérifier ?",
+          "answer": "Il faut vérifier le programme associé au service et s’il est légitime."
+        }
+      ],
+      "recommendations": [
+        "Identifier le nom du service créé dans le chemin de la clé de registre.",
+        "Vérifier si ce service apparaît dans sc query ou services.msc.",
+        "Comparer avec la liste de référence des services autorisés sur cette machine.",
+        "Si inconnu, analyser le binaire associé (ImagePath dans la clé du service).",
+        "Corrélation : chercher un sc.exe create associé dans les 60 secondes précédentes."
+      ],
+      "priority_action": "Vérifier l'ImagePath du service créé dans la clé de registre.",
+      "references": [
+        "MITRE ATT&CK T1543.003 — Create or Modify System Process: Windows Service"
+      ]
+    },
+    "Registry Service Modification": {
+      "name": "Registry Service Modification",
+      "description": "Service-related registry value modified",
+      "severity": "LOW",
+      "base_score": 0.35,
+      "mitre_tactic": "TA0003",
+      "mitre_technique": "T1543.003",
+      "conditions": [
+        {
+          "type": "REGISTRY_SET_VALUE",
+          "object_contains": [ "\\services\\" ]
+        }
+      ],
+      "message": "Une valeur de registre d'un service Windows a été modifiée. Un attaquant peut modifier le chemin d'un service légitime pour y substituer son propre binaire.",
+      "questions": [
+        {
+          "question": "Qu’est-ce qui a changé ?",
+          "answer": "Une valeur importante d’un service Windows a été modifiée."
+        },
+        {
+          "question": "Pourquoi c’est suspect ?",
+          "answer": "Un attaquant peut modifier un service pour lancer un programme malveillant."
+        },
+        {
+          "question": "Que dois-je faire ?",
+          "answer": "Vérifier le chemin du programme (ImagePath) et s’assurer qu’il est sûr."
+        }
+      ],
+      "recommendations": [
+        "Identifier quelle valeur a été modifiée (ImagePath, Description, Start) et pour quel service.",
+        "Comparer la nouvelle valeur avec la valeur de référence du service.",
+        "Si ImagePath a été modifié, vérifier immédiatement le nouveau binaire pointé.",
+        "Restaurer la valeur d'origine si la modification est non autorisée.",
+        "Auditer les droits d'accès sur les clés de service pour prévenir des modifications futures."
+      ],
+      "priority_action": "Vérifier si l'ImagePath du service a été modifié vers un binaire malveillant.",
+      "references": [
+        "MITRE ATT&CK T1543.003 — Create or Modify System Process: Windows Service",
+        "MITRE ATT&CK T1574.010 — Hijack Execution Flow: Services File Permissions Weakness"
+      ]
+    },
+    "PowerShell Persistence Sequence": {
+      "name": "PowerShell Persistence Sequence",
+      "description": "PowerShell encoded execution followed by script drop and registry persistence",
+      "severity": "CRITICAL",
+      "base_score": 0.93,
+      "mitre_tactic": "TA0003",
+      "mitre_technique": "T1547.001",
+      "time_window_ms": 120000,
+      "sequence": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "powershell.exe" ],
+          "command_line_contains": [ "-enc", "-encodedcommand" ]
+        },
+        {
+          "type": "FILE_WRITE",
+          "object_ends_with": [ ".ps1", ".vbs", ".js", ".bat", ".cmd" ]
+        },
+        {
+          "type": "REGISTRY_SET_VALUE",
+          "object_contains": [ "\\run", "\\runonce", "\\startup" ]
+        }
+      ],
+      "message": "CRITIQUE — Séquence complète de compromission détectée : PowerShell encodé → dépôt de script → persistance registre. Ce schéma en 3 étapes est typique d'une infection malware organisée.",
+      "questions": [
+        {
+          "question": "Pourquoi cette alerte est critique ?",
+          "answer": "Elle montre une attaque complète en plusieurs étapes déjà en cours."
+        },
+        {
+          "question": "Qu’est-ce que cela signifie concrètement ?",
+          "answer": "Un script malveillant a été lancé, installé, puis configuré pour rester actif."
+        },
+        {
+          "question": "Que dois-je faire immédiatement ?",
+          "answer": "Déconnecter l’ordinateur du réseau et contacter l’équipe sécurité."
+        }
+      ],
+      "recommendations": [
+        "Isoler immédiatement la machine du réseau — cette séquence indique une compromission active.",
+        "Récupérer et analyser le script déposé (extension .ps1, .vbs, .js, .bat, .cmd).",
+        "Supprimer la clé de registre de persistance et le fichier déposé.",
+        "Effectuer un dump mémoire avant extinction pour analyse forensique.",
+        "Scanner l'ensemble du réseau pour des indicateurs similaires — propagation possible.",
+        "Escalader au CSIRT — cette séquence est une signature d'attaque structurée."
+      ],
+      "priority_action": "Isoler la machine immédiatement — compromission active confirmée en 3 étapes.",
+      "references": [
+        "MITRE ATT&CK T1547.001 — Registry Run Keys / Startup Folder",
+        "MITRE ATT&CK T1059.001 — PowerShell",
+        "MITRE ATT&CK T1027 — Obfuscated Files or Information"
+      ]
+    },
+    "Sensitive File Read": {
+      "name": "Sensitive File Read",
+      "description": "Sensitive credential-related file was read",
+      "severity": "HIGH",
+      "base_score": 0.84,
+      "mitre_tactic": "TA0006",
+      "mitre_technique": "T1003",
+      "time_window_ms": 60000,
+      "conditions": [
+        {
+          "type": "FILE_READ",
+          "object_contains": [ "\\config\\sam", "\\config\\security", "ntds.dit", "lsass" ]
+        }
+      ],
+      "message": "Un fichier sensible contenant des credentials Windows a été lu (SAM, SECURITY, ntds.dit ou dump LSASS). Cela indique une tentative d'extraction de mots de passe ou de hachages.",
+      "questions": [
+        {
+          "question": "C’est quoi cette alerte ?",
+          "answer": "Un fichier contenant des mots de passe ou données sensibles a été consulté."
+        },
+        {
+          "question": "Pourquoi c’est dangereux ?",
+          "answer": "Cela peut indiquer qu’un attaquant essaie de récupérer des identifiants."
+        },
+        {
+          "question": "Que dois-je faire ?",
+          "answer": "Vérifier quel programme a accédé au fichier et changer les mots de passe concernés."
+        }
+      ],
+      "recommendations": [
+        "Identifier le processus ayant lu le fichier — vérifier s'il s'agit d'un outil de dump (mimikatz, procdump, ntdsutil).",
+        "Si ntds.dit est concerné : tous les comptes du domaine sont potentiellement compromis.",
+        "Forcer la réinitialisation des mots de passe de tous les comptes exposés.",
+        "Si SAM est lu : réinitialiser les comptes locaux de la machine.",
+        "Vérifier si le fichier a été copié vers un emplacement accessible à distance.",
+        "Escalader au CSIRT si ntds.dit est impliqué — compromission de l'Active Directory."
+      ],
+      "priority_action": "Identifier le processus responsable et évaluer si ntds.dit (domaine entier) est concerné.",
+      "references": [
+        "MITRE ATT&CK T1003 — OS Credential Dumping",
+        "MITRE ATT&CK T1003.003 — NTDS"
+      ]
+    },
+    "LSASS Process Access": {
+      "name": "LSASS Process Access",
+      "description": "Sensitive process access to lsass detected",
+      "severity": "MEDIUM",
+      "base_score": 0.5,
+      "mitre_tactic": "TA0006",
+      "mitre_technique": "T1003.001",
+      "time_window_ms": 60000,
+      "conditions": [
+        {
+          "type": "PROCESS_ACCESS",
+          "target_process_names": [ "lsass.exe" ]
+        }
+      ],
+      "message": "Un processus a tenté d'accéder à lsass.exe. LSASS est le processus qui gère l'authentification Windows et contient les credentials en mémoire (mots de passe, hachages NTLM, tickets Kerberos).",
+      "questions": [
+        {
+          "question": "C’est quoi LSASS ?",
+          "answer": "C’est un processus Windows qui stocke les informations de connexion."
+        },
+        {
+          "question": "Pourquoi un accès est suspect ?",
+          "answer": "Parce que les attaquants essaient souvent de voler les mots de passe depuis ce processus."
+        },
+        {
+          "question": "Est-ce grave ?",
+          "answer": "Cela peut être normal (antivirus), mais aussi un signe d’attaque."
+        }
+      ],
+      "recommendations": [
+        "Identifier le processus source de l'accès — s'agit-il d'un antivirus, EDR ou outil inconnu ?",
+        "Vérifier le niveau d'accès demandé (granted_access) — PROCESS_VM_READ est suspect.",
+        "Activer la protection LSASS via PPL (Protected Process Light) si ce n'est pas fait.",
+        "Corréler avec d'autres événements suspects sur la machine dans les 5 minutes précédentes.",
+        "Si outil inconnu : isoler la machine et analyser le binaire."
+      ],
+      "priority_action": "Identifier le processus accédant à LSASS et vérifier s'il est légitime (AV/EDR).",
+      "references": [
+        "MITRE ATT&CK T1003.001 — OS Credential Dumping: LSASS Memory",
+        "MITRE ATT&CK T1003 — OS Credential Dumping"
+      ]
+    },
+    "High Access LSASS Handle": {
+      "name": "High Access LSASS Handle",
+      "description": "High privilege handle access to lsass detected",
+      "severity": "CRITICAL",
+      "base_score": 0.98,
+      "mitre_tactic": "TA0006",
+      "mitre_technique": "T1003.001",
+      "time_window_ms": 60000,
+      "conditions": [
+        {
+          "type": "PROCESS_ACCESS",
+          "target_process_names": [ "lsass.exe" ],
+          "attributes": {
+            "granted_access": "0x1f*"
+          }
+        }
+      ],
+      "message": "CRITIQUE — Accès à haut privilège (0x1f*) sur lsass.exe détecté. Ce niveau d'accès (PROCESS_ALL_ACCESS ou PROCESS_VM_READ + PROCESS_QUERY_INFORMATION) est utilisé par Mimikatz et les outils de dump de credentials.",
+      "questions": [
+        {
+          "question": "Pourquoi cette alerte est critique ?",
+          "answer": "Un programme a eu un accès complet aux mots de passe en mémoire."
+        },
+        {
+          "question": "Qu’est-ce que cela signifie ?",
+          "answer": "Les identifiants de la machine peuvent être compromis."
+        },
+        {
+          "question": "Que faire immédiatement ?",
+          "answer": "Isoler la machine et changer tous les mots de passe."
+        }
+      ],
+      "recommendations": [
+        "Isoler immédiatement la machine — un dump de credentials est en cours ou vient d'avoir lieu.",
+        "Identifier le processus source et le tuer immédiatement.",
+        "Considérer que TOUS les comptes ayant eu une session sur cette machine sont compromis.",
+        "Forcer la réinitialisation des mots de passe de tous ces comptes, en priorité les comptes admin.",
+        "Si des comptes domaine étaient connectés : envisager un reset du compte KRBTGT.",
+        "Effectuer un dump mémoire forensique avant d'éteindre la machine."
+      ],
+      "priority_action": "Isolation immédiate + réinitialisation de tous les credentials — dump LSASS probable.",
+      "references": [
+        "MITRE ATT&CK T1003.001 — LSASS Memory",
+        "MITRE ATT&CK T1550.002 — Pass the Hash"
+      ]
+    },
+    "Winlogon Process Access": {
+      "name": "Winlogon Process Access",
+      "description": "Sensitive access to winlogon detected",
+      "severity": "MEDIUM",
+      "base_score": 0.4,
+      "mitre_tactic": "TA0005",
+      "mitre_technique": "T1055",
+      "time_window_ms": 60000,
+      "conditions": [
+        {
+          "type": "PROCESS_ACCESS",
+          "target_process_names": [ "winlogon.exe" ]
+        }
+      ],
+      "message": "Un processus a accédé à winlogon.exe. Ce processus gère les sessions Windows et peut être ciblé pour de l'injection de code ou du credential stealing via les notifications d'authentification.",
+      "questions": [
+        {
+          "question": "C’est quoi winlogon ?",
+          "answer": "C’est un processus Windows qui gère la connexion des utilisateurs."
+        },
+        {
+          "question": "Pourquoi c’est suspect ?",
+          "answer": "Un accès non autorisé peut permettre de voler des informations ou injecter du code."
+        },
+        {
+          "question": "Est-ce une attaque ?",
+          "answer": "C’est possible, surtout si le processus n’est pas connu."
+        }
+      ],
+      "recommendations": [
+        "Identifier le processus source et vérifier s'il est légitime (AV, EDR, outil système).",
+        "Vérifier le type d'accès demandé — un accès en écriture mémoire est très suspect.",
+        "Analyser les modules chargés dans winlogon.exe pour détecter une injection de DLL.",
+        "Corréler avec d'autres accès LSASS ou modifications de registre dans la même fenêtre de temps.",
+        "Si injection de DLL suspectée : effectuer un dump mémoire du processus winlogon."
+      ],
+      "priority_action": "Identifier le processus source et vérifier l'absence d'injection dans winlogon.",
+      "references": [
+        "MITRE ATT&CK T1055 — Process Injection",
+        "MITRE ATT&CK T1547.004 — Winlogon Helper DLL"
+      ]
+    },
+    "Unsigned Module Load": {
+      "name": "Unsigned Module Load",
+      "description": "Unsigned module loaded into a process",
+      "severity": "HIGH",
+      "base_score": 0.82,
+      "mitre_tactic": "TA0005",
+      "mitre_technique": "T1574.001",
+      "time_window_ms": 60000,
+      "conditions": [
+        {
+          "type": "MODULE_LOAD",
+          "attributes": {
+            "module_signed": "false"
+          }
+        }
+      ],
+      "message": "Un module (DLL) non signé numériquement a été chargé dans un processus. Les malwares injectent souvent des DLLs non signées pour exécuter du code dans le contexte d'un processus légitime.",
+      "questions": [
+        {
+          "question": "C’est quoi une DLL non signée ?",
+          "answer": "C’est un fichier programme sans certificat de sécurité."
+        },
+        {
+          "question": "Pourquoi c’est dangereux ?",
+          "answer": "Les malwares utilisent souvent des fichiers non signés pour éviter la détection."
+        },
+        {
+          "question": "Que vérifier ?",
+          "answer": "Le fichier chargé et son origine (dossier, signature, réputation)."
+        }
+      ],
+      "recommendations": [
+        "Identifier le processus hôte et la DLL chargée — vérifier son chemin et son hash.",
+        "Soumettre le hash de la DLL à VirusTotal ou votre sandbox interne.",
+        "Vérifier si la DLL a été écrite récemment ou vient d'un emplacement suspect (Temp, AppData).",
+        "Chercher d'autres processus ayant chargé la même DLL non signée.",
+        "Activer la stratégie de signature de code obligatoire (WDAC/Device Guard) pour les DLLs.",
+        "Si DLL malveillante confirmée : isoler la machine et analyser tous les processus en mémoire."
+      ],
+      "priority_action": "Analyser le hash de la DLL non signée et son emplacement sur le disque.",
+      "references": [
+        "MITRE ATT&CK T1574.001 — Hijack Execution Flow: DLL Search Order Hijacking",
+        "MITRE ATT&CK T1055.001 — Process Injection: Dynamic-link Library Injection"
+      ]
+    },
+    "User Space Module Load": {
+      "name": "User Space Module Load",
+      "description": "Module loaded from a user-writable location",
+      "severity": "LOW",
+      "base_score": 0.3,
+      "mitre_tactic": "TA0005",
+      "mitre_technique": "T1574.001",
+      "time_window_ms": 60000,
+      "conditions": [
+        {
+          "type": "MODULE_LOAD",
+          "object_contains": [ "\\users\\", "\\programdata\\", "\\appdata\\" ],
+          "object_not_contains": [ "\\system32\\", "\\syswow64\\", "\\windows\\" ]
+        }
+      ],
+      "message": "Une DLL a été chargée depuis un dossier accessible en écriture par les utilisateurs (Users, ProgramData, AppData). Les malwares utilisent ces emplacements pour contourner les restrictions d'exécution.",
+      "questions": [
+        {
+          "question": "C’est quoi cette alerte ?",
+          "answer": "Un fichier programme a été chargé depuis un dossier utilisateur comme AppData ou Users."
+        },
+        {
+          "question": "Pourquoi c’est suspect ?",
+          "answer": "Les malwares utilisent ces dossiers pour éviter les protections de sécurité."
+        },
+        {
+          "question": "Que dois-je vérifier ?",
+          "answer": "L’origine du fichier et s’il est connu ou signé."
+        }
+      ],
+      "recommendations": [
+        "Vérifier l'identité et la réputation de la DLL chargée (hash, VirusTotal).",
+        "Identifier quel processus a chargé cette DLL et pourquoi.",
+        "Vérifier si la DLL a été créée récemment ou par un processus suspect.",
+        "Appliquer SRP (Software Restriction Policies) pour bloquer l'exécution depuis %APPDATA%.",
+        "Corréler avec d'autres événements suspects sur la machine."
+      ],
+      "priority_action": "Vérifier la légitimité de la DLL chargée depuis un dossier utilisateur.",
+      "references": [
+        "MITRE ATT&CK T1574.001 — DLL Search Order Hijacking",
+        "MITRE ATT&CK T1574.002 — DLL Side-Loading"
+      ]
+    },
+    "Executable Dropped": {
+      "name": "Executable Dropped",
+      "description": "Executable or script file created by process",
+      "severity": "HIGH",
+      "base_score": 0.80,
+      "mitre_tactic": "TA0005",
+      "mitre_technique": "T1105",
+      "conditions": [
+        {
+          "type": "FILE_CREATE",
+          "object_ends_with": [ ".exe", ".dll", ".ps1", ".vbs", ".bat", ".cmd", ".js" ]
+        }
+      ],
+      "message": "Un fichier exécutable ou script a été créé sur le disque. Le dépôt de fichiers exécutables est l'étape initiale de la plupart des infections malware (dropper, stager, payload).",
+      "questions": [
+        {
+          "question": "C’est quoi un fichier exécutable créé ?",
+          "answer": "C’est un programme ou script qui vient d’être ajouté sur l’ordinateur."
+        },
+        {
+          "question": "Pourquoi c’est dangereux ?",
+          "answer": "C’est souvent la première étape d’une infection malware."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Analyser le fichier et ne pas l’exécuter avant vérification."
+        }
+      ],
+      "recommendations": [
+        "Identifier le processus ayant créé le fichier et évaluer sa légitimité.",
+        "Analyser le fichier créé : hash, signature, contenu (sandboxing).",
+        "Vérifier l'emplacement de création — Temp, AppData et Public sont des zones à risque.",
+        "Si le fichier est non signé ou inconnu : le mettre en quarantaine immédiatement.",
+        "Corréler avec des connexions réseau précédant la création du fichier (téléchargement)."
+      ],
+      "priority_action": "Analyser le fichier créé (hash + sandbox) avant qu'il ne soit exécuté.",
+      "references": [
+        "MITRE ATT&CK T1105 — Ingress Tool Transfer",
+        "MITRE ATT&CK T1204 — User Execution"
+      ]
+    },
+    "Mass File Encryption Behavior": {
+      "name": "Mass File Encryption Behavior",
+      "description": "Process created many ransomware-like file extensions",
+      "severity": "CRITICAL",
+      "base_score": 0.99,
+      "mitre_tactic": "TA0040",
+      "mitre_technique": "T1486",
+      "time_window_ms": 60000,
+      "aggregation": {
+        "type": "FILE_WRITE",
+        "distinct_count": 10,
+        "group_by": "path",
+        "object_ends_with": [ ".encrypted", ".crypted", ".locked", ".ransom", ".enc", ".crypt" ]
+      },
+      "message": "CRITIQUE — Comportement de chiffrement massif de fichiers détecté (ransomware actif). Des fichiers sont en cours de chiffrement. Chaque seconde compte pour limiter les dégâts.",
+      "questions": [
+        {
+          "question": "Pourquoi mes fichiers changent d’extension ?",
+          "answer": "Ils sont probablement en train d’être chiffrés par un ransomware."
+        },
+        {
+          "question": "Est-ce grave ?",
+          "answer": "Oui, c’est une attaque critique qui peut bloquer tous vos fichiers."
+        },
+        {
+          "question": "Que faire immédiatement ?",
+          "answer": "Déconnecter l’ordinateur du réseau et arrêter le processus suspect."
+        }
+      ],
+      "recommendations": [
+        "Isoler la machine du réseau EN PRIORITÉ ABSOLUE pour empêcher la propagation aux partages réseau.",
+        "Identifier tous les partages réseau montés sur cette machine et alerter leurs propriétaires.",
+        "Ne PAS redémarrer la machine — certains ransomwares chiffrent le MBR au redémarrage.",
+        "Tuer le processus responsable du chiffrement immédiatement.",
+        "Vérifier la disponibilité des sauvegardes hors-ligne et leur intégrité.",
+        "Escalader au CSIRT et activer le plan de réponse aux incidents ransomware.",
+        "Conserver une image disque avant toute tentative de récupération."
+      ],
+      "priority_action": "Isoler du réseau immédiatement + ne pas redémarrer — ransomware actif.",
+      "references": [
+        "MITRE ATT&CK T1486 — Data Encrypted for Impact",
+        "MITRE ATT&CK TA0040 — Impact"
+      ]
+    },
+    "Mass File Deletion": {
+      "name": "Mass File Deletion",
+      "description": "Process deleted many distinct files in a short interval",
+      "severity": "CRITICAL",
+      "base_score": 0.92,
+      "mitre_tactic": "TA0040",
+      "mitre_technique": "T1485",
+      "time_window_ms": 30000,
+      "aggregation": {
+        "type": "FILE_DELETE",
+        "distinct_count": 20,
+        "group_by": "path"
+      },
+      "message": "CRITIQUE — Suppression massive de fichiers détectée. Cela peut indiquer une destruction de données par un malware, une suppression des sauvegardes Volume Shadow Copy, ou un wiper.",
+      "questions": [
+        {
+          "question": "Pourquoi des fichiers sont supprimés en masse ?",
+          "answer": "Cela peut être une attaque visant à détruire des données."
+        },
+        {
+          "question": "C’est un virus ?",
+          "answer": "Possiblement, surtout si la suppression est rapide et massive."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Isoler la machine et vérifier les sauvegardes."
+        }
+      ],
+      "recommendations": [
+        "Identifier le processus responsable des suppressions en masse.",
+        "Vérifier si les Volume Shadow Copies (VSS) sont concernées — les ransomwares les suppriment souvent.",
+        "Vérifier si des sauvegardes locales ou réseau sont accessibles et intactes.",
+        "Isoler la machine pour stopper la destruction en cours.",
+        "Ne pas éteindre abruptement si possible — préserver les artefacts forensiques en mémoire.",
+        "Escalader immédiatement — un wiper ou ransomware destructeur est en cours d'exécution."
+      ],
+      "priority_action": "Isoler la machine et vérifier l'état des VSS et sauvegardes immédiatement.",
+      "references": [
+        "MITRE ATT&CK T1485 — Data Destruction",
+        "MITRE ATT&CK T1490 — Inhibit System Recovery"
+      ]
+    },
+    "Network Scanning": {
+      "name": "Network Scanning",
+      "description": "Process connected to many distinct destinations",
+      "severity": "MEDIUM",
+      "base_score": 0.72,
+      "mitre_tactic": "TA0043",
+      "mitre_technique": "T1046",
+      "time_window_ms": 10000,
+      "aggregation": {
+        "type": "NETWORK_CONNECT",
+        "distinct_count": 30,
+        "group_by": "dst_ip:dst_port"
+      },
+      "message": "Un processus se connecte à de nombreuses destinations distinctes en peu de temps. Ce comportement est typique d'un scan réseau pour découvrir des hôtes et services accessibles.",
+      "questions": [
+        {
+          "question": "C’est quoi un scan réseau ?",
+          "answer": "C’est une tentative de découvrir d’autres machines ou services sur le réseau."
+        },
+        {
+          "question": "Pourquoi c’est suspect ?",
+          "answer": "Les attaquants utilisent cette technique pour préparer une attaque."
+        },
+        {
+          "question": "Est-ce toujours dangereux ?",
+          "answer": "Non, cela peut être un test de sécurité autorisé, mais il faut vérifier."
+        }
+      ],
+      "recommendations": [
+        "Identifier le processus effectuant le scan et vérifier sa légitimité (scanner de sécurité autorisé ?).",
+        "Analyser les IPs et ports ciblés pour comprendre l'objectif du scan.",
+        "Vérifier si ce comportement fait partie d'un audit ou test de pénétration planifié.",
+        "Si non autorisé : isoler la machine et chercher le vecteur d'infection initial.",
+        "Bloquer le processus au niveau réseau (pare-feu host-based).",
+        "Examiner les logs réseau pour identifier des connexions réussies vers d'autres hôtes."
+      ],
+      "priority_action": "Vérifier si le scan est autorisé (pentest) avant toute action de blocage.",
+      "references": [
+        "MITRE ATT&CK T1046 — Network Service Discovery",
+        "MITRE ATT&CK TA0043 — Reconnaissance"
+      ]
+    },
+    "Aggressive Network Scan": {
+      "name": "Aggressive Network Scan",
+      "description": "High volume network scanning behavior",
+      "severity": "HIGH",
+      "base_score": 0.88,
+      "mitre_tactic": "TA0043",
+      "mitre_technique": "T1046",
+      "time_window_ms": 5000,
+      "aggregation": {
+        "type": "NETWORK_CONNECT",
+        "distinct_count": 10,
+        "group_by": "dst_ip"
+      },
+      "message": "Scan réseau agressif détecté : 10+ IPs distinctes contactées en 5 secondes. Cette vitesse est caractéristique d'un outil de scan automatisé post-compromission (nmap, masscan, scanner de worm).",
+      "questions": [
+        {
+          "question": "C’est quoi un scan réseau agressif ?",
+          "answer": "C’est quand un programme contacte rapidement beaucoup d’ordinateurs différents."
+        },
+        {
+          "question": "Pourquoi c’est dangereux ?",
+          "answer": "Cela peut être un malware qui cherche des machines à infecter."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Isoler la machine et vérifier quel programme fait ce scan."
+        }
+      ],
+      "recommendations": [
+        "Isoler la machine du réseau immédiatement pour stopper la propagation du scan.",
+        "Identifier l'outil de scan utilisé (nmap, masscan, custom scanner, worm auto-propagant).",
+        "Analyser les IPs ciblées — scan du réseau interne ou externe ?",
+        "Vérifier si d'autres machines du réseau ont été atteintes ou compromises.",
+        "Examiner les connexions établies avec succès — ces hôtes sont potentiellement compromis.",
+        "Si scan automatique (worm) : alerter sur toutes les machines du segment réseau."
+      ],
+      "priority_action": "Isoler immédiatement — scan agressif indique une propagation active ou une reconnaissance post-compromission.",
+      "references": [
+        "MITRE ATT&CK T1046 — Network Service Discovery",
+        "MITRE ATT&CK T1595 — Active Scanning"
+      ]
+    },
+    "High Fanout Network Traffic": {
+      "name": "High Fanout Network Traffic",
+      "description": "Process sent traffic to many distinct destinations",
+      "severity": "HIGH",
+      "base_score": 0.82,
+      "mitre_tactic": "TA0011",
+      "mitre_technique": "T1071",
+      "time_window_ms": 10000,
+      "aggregation": {
+        "type": "NETWORK_TRAFFIC",
+        "distinct_count": 8,
+        "group_by": "dst_ip"
+      },
+      "message": "Un processus envoie du trafic vers de nombreuses destinations distinctes. Cela peut indiquer une communication C2 multi-serveurs, du beaconing, ou une exfiltration distribuée de données.",
+      "questions": [
+        {
+          "question": "Pourquoi mon ordinateur contacte plusieurs serveurs ?",
+          "answer": "Un programme envoie des données vers plusieurs destinations."
+        },
+        {
+          "question": "Est-ce normal ?",
+          "answer": "Parfois oui (navigateur), mais cela peut aussi cacher une attaque."
+        },
+        {
+          "question": "Que vérifier ?",
+          "answer": "Les adresses contactées et le programme responsable."
+        }
+      ],
+      "recommendations": [
+        "Analyser les IPs de destination — vérifier leur réputation (VirusTotal, AbuseIPDB, threat intel).",
+        "Capturer le trafic réseau pour analyser le contenu des communications.",
+        "Vérifier si le processus est légitime (navigateur, CDN) ou inconnu.",
+        "Identifier le volume de données envoyées vers chaque destination.",
+        "Bloquer les IPs malveillantes identifiées au niveau du pare-feu.",
+        "Corréler avec d'autres IOCs sur la machine (persistence, credential access)."
+      ],
+      "priority_action": "Analyser la réputation des IPs de destination et capturer le trafic.",
+      "references": [
+        "MITRE ATT&CK T1071 — Application Layer Protocol",
+        "MITRE ATT&CK T1041 — Exfiltration Over C2 Channel"
+      ]
+    },
+    "Pass-the-Hash Indicators": {
+      "name": "Pass-the-Hash Indicators",
+      "description": "Command line contains pass-the-hash or credential abuse indicators",
+      "severity": "CRITICAL",
+      "base_score": 0.93,
+      "mitre_tactic": "TA0008",
+      "mitre_technique": "T1550.002",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "psexec.exe", "wmic.exe", "schtasks.exe", "mimikatz.exe" ],
+          "command_line_contains": [ "/user:", "/password:", "sekurlsa", "pth" ]
+        }
+      ],
+      "message": "CRITIQUE — Indicateurs de Pass-the-Hash détectés. Un attaquant utilise probablement des hachages NTLM volés pour s'authentifier sans connaître les mots de passe en clair.",
+      "questions": [
+        {
+          "question": "C’est quoi Pass-the-Hash ?",
+          "answer": "Une technique qui permet d’utiliser un mot de passe sans le connaître."
+        },
+        {
+          "question": "Pourquoi c’est critique ?",
+          "answer": "Cela signifie que des identifiants ont été volés et sont utilisés."
+        },
+        {
+          "question": "Que faire immédiatement ?",
+          "answer": "Changer les mots de passe et isoler la machine."
+        }
+      ],
+      "recommendations": [
+        "Isoler la machine immédiatement — les credentials sont compromis et utilisés activement.",
+        "Identifier tous les comptes dont les hachages ont pu être utilisés.",
+        "Forcer la réinitialisation des mots de passe de tous ces comptes.",
+        "Vérifier les connexions réseau établies vers d'autres machines (mouvement latéral).",
+        "Activer la protection Credential Guard pour empêcher le vol de hachages futurs.",
+        "Escalader au CSIRT — mouvement latéral en cours probable."
+      ],
+      "priority_action": "Isoler et réinitialiser tous les credentials — mouvement latéral avec hachages volés.",
+      "references": [
+        "MITRE ATT&CK T1550.002 — Use Alternate Authentication Material: Pass the Hash",
+        "MITRE ATT&CK T1003.001 — LSASS Memory"
+      ]
+    },
+    "APT29_Initial_Access_RTLO": {
+      "name": "APT29_Initial_Access_RTLO",
+      "description": "Exécution du dropper RTLO (cod.3aka3.scr)",
+      "severity": "CRITICAL",
+      "base_score": 0.95,
+      "mitre_tactic": "TA0001",
+      "mitre_technique": "T1204.002",
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "cod.3aka3.scr", "rtlo_group", "192.168.1.138" ]
+        }
+      ],
+      "message": "CRITIQUE — Indicateur APT29 détecté : exécution d'un dropper utilisant la technique RTLO (Right-to-Left Override) pour masquer son extension. Fichier .scr se faisant passer pour un document.",
+      "questions": [
+        {
+          "question": "Pourquoi cette alerte est très grave ?",
+          "answer": "Elle indique une attaque avancée liée à un groupe étatique (APT29)."
+        },
+        {
+          "question": "C’est quoi un fichier RTLO ?",
+          "answer": "C’est un fichier qui cache son extension pour tromper l’utilisateur."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Isoler immédiatement l’ordinateur et alerter la sécurité."
+        }
+      ],
+      "recommendations": [
+        "Isoler immédiatement la machine — APT29 est un groupe étatique avec des capacités avancées.",
+        "Analyser le fichier cod.3aka3.scr dans un sandbox isolé.",
+        "Bloquer toutes les communications vers 192.168.1.138 au niveau réseau.",
+        "Rechercher des fichiers similaires utilisant le caractère Unicode U+202E (RLO) dans leurs noms.",
+        "Effectuer un audit complet des processus, persistances et connexions réseau.",
+        "Escalader immédiatement au CSIRT — menace de niveau APT confirmée."
+      ],
+      "priority_action": "Isolation immédiate + escalade CSIRT — APT29 (groupe étatique) confirmé.",
+      "references": [
+        "MITRE ATT&CK T1204.002 — User Execution: Malicious File",
+        "MITRE ATT&CK T1036.002 — Masquerading: Right-to-Left Override",
+        "APT29 / Cozy Bear — Group G0016"
+      ]
+    },
+    "APT29_UAC_Bypass_SDCLT": {
+      "name": "APT29_UAC_Bypass_SDCLT",
+      "description": "Contournement UAC via sdclt.exe et registre",
+      "severity": "CRITICAL",
+      "base_score": 0.98,
+      "mitre_tactic": "TA0004",
+      "mitre_technique": "T1548.002",
+      "time_window_ms": 60000,
+      "sequence": [
+        {
+          "type": "REGISTRY_SET_VALUE",
+          "object_contains": [ "Classes\\Folder\\shell\\open\\command" ]
+        },
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "sdclt.exe" ]
+        }
+      ],
+      "message": "CRITIQUE — Bypass UAC via sdclt.exe détecté (technique APT29). La clé de registre Classes\\Folder\\shell\\open\\command est modifiée pour exécuter un payload avec privilèges élevés sans prompt UAC.",
+      "questions": [
+        {
+          "question": "C’est quoi un bypass UAC ?",
+          "answer": "C’est une technique pour obtenir des droits admin sans demande de confirmation."
+        },
+        {
+          "question": "Pourquoi c’est dangereux ?",
+          "answer": "Cela donne un contrôle total à un attaquant."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Supprimer la modification et vérifier les programmes lancés avec droits admin."
+        }
+      ],
+      "recommendations": [
+        "Identifier le payload installé dans la clé de registre et le supprimer.",
+        "Vérifier si sdclt.exe a effectivement été lancé avec des privilèges élevés.",
+        "Rechercher des processus enfants créés par sdclt.exe avec des droits admin.",
+        "Restaurer la clé de registre à son état d'origine.",
+        "Activer le niveau UAC maximum (Always Notify) pour prévenir ce type de bypass.",
+        "Escalader — ce bypass est utilisé dans le cadre d'une attaque APT29 plus large."
+      ],
+      "priority_action": "Supprimer le payload de la clé registre et vérifier les processus élevés créés.",
+      "references": [
+        "MITRE ATT&CK T1548.002 — Abuse Elevation Control Mechanism: Bypass UAC",
+        "APT29 UAC Bypass via sdclt.exe"
+      ]
+    },
+    "APT29_Collection_Staging": {
+      "name": "APT29_Collection_Staging",
+      "description": "Collecte de données et archivage (Draft.Zip / Office Supplies)",
+      "severity": "HIGH",
+      "base_score": 0.85,
+      "mitre_tactic": "TA0009",
+      "mitre_technique": "T1560.001",
+      "time_window_ms": 60000,
+      "sequence": [
+        {
+          "type": "FILE_WRITE",
+          "object_contains": [ "Draft.Zip", "Office Supplies.zip" ]
+        },
+        {
+          "type": "FILE_CREATE",
+          "object_contains": [ "monkey.png" ]
+        }
+      ],
+      "message": "Collecte et staging de données détectés (APT29) : création d'archives ZIP contenant des données sensibles, potentiellement préparées pour exfiltration. Fichier monkey.png peut servir de stéganographie.",
+      "questions": [
+        {
+          "question": "C’est quoi cette alerte ?",
+          "answer": "Des fichiers ont été regroupés et compressés, probablement pour être envoyés ailleurs."
+        },
+        {
+          "question": "Pourquoi c’est dangereux ?",
+          "answer": "Cela peut indiquer une fuite de données sensibles."
+        },
+        {
+          "question": "Que dois-je faire ?",
+          "answer": "Vérifier les fichiers créés et surveiller les connexions réseau sortantes."
+        }
+      ],
+      "recommendations": [
+        "Analyser le contenu des archives Draft.Zip et Office Supplies.zip.",
+        "Examiner le fichier monkey.png pour de la stéganographie (données cachées dans l'image).",
+        "Identifier quels fichiers ont été archivés et évaluer leur sensibilité.",
+        "Vérifier les connexions réseau suivant la création de ces fichiers (exfiltration imminente).",
+        "Surveiller les tentatives d'upload ou de transfert de ces archives.",
+        "Informer les équipes concernées si des données confidentielles sont impliquées."
+      ],
+      "priority_action": "Analyser les archives créées et surveiller les connexions réseau sortantes immédiates.",
+      "references": [
+        "MITRE ATT&CK T1560.001 — Archive Collected Data: Archive via Utility",
+        "MITRE ATT&CK T1027.003 — Steganography",
+        "APT29 / Cozy Bear — Group G0016"
+      ]
+    },
+    "APT29_Credential_Harvesting": {
+      "name": "APT29_Credential_Harvesting",
+      "description": "Extraction de certificats PFX et credentials",
+      "severity": "CRITICAL",
+      "base_score": 0.95,
+      "mitre_tactic": "TA0006",
+      "mitre_technique": "T1552",
+      "time_window_ms": 60000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "Import-PfxCertificate", "dmevals.local.pfx", "accesschk.exe" ]
+        }
+      ],
+      "message": "CRITIQUE — Extraction de certificats PFX et credentials détectée (APT29). L'importation de certificats PFX et l'utilisation d'accesschk.exe indiquent une phase de collecte de credentials avancée.",
+      "questions": [
+        {
+          "question": "Qu’est-ce qu’un certificat PFX ?",
+          "answer": "C’est un fichier contenant des identifiants de sécurité pour s’authentifier."
+        },
+        {
+          "question": "Pourquoi c’est critique ?",
+          "answer": "Un attaquant peut utiliser ces certificats pour accéder à des systèmes sécurisés."
+        },
+        {
+          "question": "Que faire immédiatement ?",
+          "answer": "Révoquer les certificats et changer les identifiants associés."
+        }
+      ],
+      "recommendations": [
+        "Identifier les certificats PFX ciblés et révoquer immédiatement les certificats compromis.",
+        "Vérifier les usages des certificats volés (authentification, signature de code, VPN).",
+        "Analyser ce qu'accesschk.exe a énuméré — droits d'accès sur quels objets.",
+        "Forcer la réinitialisation des credentials associés aux certificats.",
+        "Auditer le magasin de certificats de la machine et du domaine.",
+        "Escalader au CSIRT — compromission de certificats d'entreprise."
+      ],
+      "priority_action": "Révoquer immédiatement les certificats PFX potentiellement compromis.",
+      "references": [
+        "MITRE ATT&CK T1552 — Unsecured Credentials",
+        "MITRE ATT&CK T1649 — Steal or Forge Authentication Certificates"
+      ]
+    },
+    "APT29_Persistence_Service": {
+      "name": "APT29_Persistence_Service",
+      "description": "Persistance via service javamtsup ou cmdkey",
+      "severity": "HIGH",
+      "base_score": 0.90,
+      "mitre_tactic": "TA0003",
+      "mitre_technique": "T1543.003",
+      "time_window_ms": 60000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "javamtsup", "cmdkey", "mstsc" ]
+        }
+      ],
+      "message": "Persistance APT29 détectée via le service javamtsup et stockage de credentials RDP avec cmdkey. mstsc indique une utilisation de bureau à distance pour maintenir l'accès.",
+      "questions": [
+        {
+          "question": "C’est quoi la persistance ?",
+          "answer": "C’est une méthode pour rester actif sur un ordinateur même après redémarrage."
+        },
+        {
+          "question": "Pourquoi c’est suspect ?",
+          "answer": "Un service inconnu peut permettre à un attaquant de garder l’accès."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Supprimer le service suspect et vérifier les connexions à distance."
+        }
+      ],
+      "recommendations": [
+        "Supprimer le service javamtsup : sc stop javamtsup && sc delete javamtsup.",
+        "Supprimer les credentials RDP stockés : cmdkey /list puis cmdkey /delete pour chacun.",
+        "Vérifier les connexions RDP actives ou récentes sur cette machine.",
+        "Auditer tous les services non standards installés sur le système.",
+        "Vérifier si mstsc.exe a été utilisé pour accéder à d'autres machines du réseau.",
+        "Bloquer l'accès RDP externe si non requis."
+      ],
+      "priority_action": "Supprimer le service javamtsup et effacer les credentials RDP stockés via cmdkey.",
+      "references": [
+        "MITRE ATT&CK T1543.003 — Windows Service",
+        "MITRE ATT&CK T1078 — Valid Accounts",
+        "APT29 / Cozy Bear — Group G0016"
+      ]
+    },
+    "APT29_Cleanup_Activity": {
+      "name": "APT29_Cleanup_Activity",
+      "description": "Suppression des traces via sdelete ou Remove-Item",
+      "severity": "MEDIUM",
+      "base_score": 0.70,
+      "mitre_tactic": "TA0005",
+      "mitre_technique": "T1070",
+      "time_window_ms": 60000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "sdelete64.exe", "Remove-Item", ".pfx" ]
+        }
+      ],
+      "message": "Activité de nettoyage des traces détectée (APT29) : utilisation de sdelete pour effacement sécurisé et suppression de fichiers .pfx. Cela indique que l'attaquant termine sa phase d'opération.",
+      "questions": [
+        {
+          "question": "Pourquoi des fichiers sont supprimés ?",
+          "answer": "L’attaquant essaie d’effacer ses traces."
+        },
+        {
+          "question": "C’est la fin de l’attaque ?",
+          "answer": "Souvent oui, cela signifie que l’opération est presque terminée."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Analyser rapidement les traces restantes avant qu’elles disparaissent."
+        }
+      ],
+      "recommendations": [
+        "Analyser immédiatement les fichiers supprimés via la récupération forensique (avant écrasement).",
+        "Vérifier quels fichiers .pfx ont été supprimés et s'ils correspondent à des certificats critiques.",
+        "Capturer l'état actuel de la mémoire et du disque avant que l'effacement ne soit complet.",
+        "L'attaquant est probablement en phase de sortie — surveiller les connexions réseau sortantes.",
+        "Corréler avec les phases précédentes : initial access, persistence, exfiltration.",
+        "Escalader au CSIRT pour une réponse à incident complète — l'attaque est à son terme."
+      ],
+      "priority_action": "Capturer les artefacts forensiques immédiatement — l'attaquant efface ses traces.",
+      "references": [
+        "MITRE ATT&CK T1070 — Indicator Removal",
+        "MITRE ATT&CK T1070.004 — File Deletion"
+      ]
+    },
+    "UAC Bypass via sdclt.exe (Elevated)": {
+      "name": "UAC Bypass via sdclt.exe (Elevated)",
+      "description": "UAC bypass with privilege elevation",
+      "severity": "CRITICAL",
+      "base_score": 0.99,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "sdclt.exe" ],
+          "is_elevated": true,
+          "parent_is_elevated": false
+        }
+      ],
+      "message": "CRITIQUE — sdclt.exe s'exécute avec des privilèges élevés alors que son parent ne l'est pas. Bypass UAC confirmé : un attaquant a obtenu des droits administrateur sans interaction utilisateur.",
+      "questions": [
+        {
+          "question": "C’est quoi un bypass UAC ?",
+          "answer": "C’est une méthode pour obtenir des droits administrateur sans confirmation."
+        },
+        {
+          "question": "Pourquoi c’est critique ?",
+          "answer": "Cela donne un contrôle total du système à un attaquant."
+        },
+        {
+          "question": "Que vérifier ?",
+          "answer": "Les modifications dans le registre et les programmes lancés avec privilèges élevés."
+        }
+      ],
+      "recommendations": [
+        "Identifier le processus parent non élevé ayant lancé sdclt.exe.",
+        "Vérifier la clé de registre Classes\\Folder\\shell\\open\\command pour un payload persistant.",
+        "Analyser ce que sdclt.exe élevé a exécuté ensuite (processus enfants).",
+        "Nettoyer la clé de registre utilisée pour le bypass.",
+        "Vérifier si d'autres processus ont été lancés avec des privilèges élevés inattendus.",
+        "Augmenter le niveau UAC à 'Always Notify' pour prévenir ce type d'exploitation."
+      ],
+      "priority_action": "Vérifier la clé registre Classes\\Folder\\shell\\open\\command et la nettoyer.",
+      "references": [
+        "MITRE ATT&CK T1548.002 — Bypass User Account Control",
+        "MITRE ATT&CK TA0004 — Privilege Escalation"
+      ]
+    },
+    "Browser Connection to Suspicious IP": {
+      "name": "Browser Connection to Suspicious IP",
+      "description": "Web browser connecting to non-standard ports or suspicious IPs",
+      "severity": "MEDIUM",
+      "base_score": 0.75,
+      "mitre_tactic": "TA0011",
+      "mitre_technique": "T1071",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "NETWORK_CONNECT",
+          "process_names": [ "chrome.exe", "firefox.exe", "msedge.exe", "opera.exe", "brave.exe" ],
+          "dest_port": [ 8080, 4443, 8443, 1337, 31337 ]
+        }
+      ],
+      "message": "Un navigateur web se connecte sur des ports non standards (8080, 4443, 8443, 1337, 31337). Ces ports sont souvent utilisés pour des serveurs C2 ou du contenu malveillant hébergé hors des ports web classiques.",
+      "questions": [
+        {
+          "question": "Pourquoi mon navigateur se connecte à un port étrange ?",
+          "answer": "Il peut accéder à un serveur inhabituel ou malveillant."
+        },
+        {
+          "question": "Est-ce forcément dangereux ?",
+          "answer": "Pas toujours, mais certains ports sont souvent utilisés par des attaquants."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Vérifier le site visité et bloquer les connexions suspectes."
+        }
+      ],
+      "recommendations": [
+        "Vérifier l'URL complète accédée et la réputation du domaine/IP de destination.",
+        "Analyser si la connexion a été initiée par l'utilisateur ou par du code JavaScript malveillant.",
+        "Vérifier l'historique de navigation pour identifier l'origine de cette connexion.",
+        "Bloquer les ports non standards dans le proxy web de l'entreprise.",
+        "Si le port 1337 ou 31337 est impliqué : probabilité élevée de communication C2."
+      ],
+      "priority_action": "Analyser la réputation de la destination et bloquer si confirmée malveillante.",
+      "references": [
+        "MITRE ATT&CK T1071 — Application Layer Protocol",
+        "MITRE ATT&CK T1571 — Non-Standard Port"
+      ]
+    },
+    "Browser Elevated (UAC Bypass)": {
+      "name": "Browser Elevated (UAC Bypass)",
+      "description": "Web browser running with admin privileges from non-elevated parent",
+      "severity": "CRITICAL",
+      "base_score": 0.95,
+      "mitre_tactic": "TA0004",
+      "mitre_technique": "T1548.002",
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "chrome.exe", "firefox.exe", "msedge.exe", "opera.exe", "brave.exe" ],
+          "is_elevated": true,
+          "parent_is_elevated": false
+        }
+      ],
+      "message": "CRITIQUE — Un navigateur web s'exécute avec des privilèges administrateur depuis un parent non élevé. Ce comportement anormal indique un bypass UAC via le navigateur ou une exploitation de vulnérabilité.",
+      "questions": [
+        {
+          "question": "Pourquoi mon navigateur est en mode administrateur ?",
+          "answer": "Il a été lancé avec des droits élevés de façon anormale."
+        },
+        {
+          "question": "Pourquoi c’est dangereux ?",
+          "answer": "Un attaquant peut utiliser le navigateur pour contrôler le système."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Fermer le navigateur et vérifier les programmes ou extensions suspectes."
+        }
+      ],
+      "recommendations": [
+        "Identifier le processus parent non élevé ayant lancé le navigateur élevé.",
+        "Vérifier si une extension malveillante ou un script a déclenché cet événement.",
+        "Analyser les processus enfants du navigateur élevé.",
+        "Tuer le processus navigateur élevé immédiatement.",
+        "Scanner les extensions du navigateur pour des extensions non autorisées.",
+        "Vérifier si une vulnérabilité navigateur connue a été exploitée — mettre à jour."
+      ],
+      "priority_action": "Tuer le navigateur élevé et identifier la vulnérabilité ou l'extension responsable.",
+      "references": [
+        "MITRE ATT&CK T1548.002 — Bypass User Account Control",
+        "MITRE ATT&CK T1176 — Browser Extensions"
+      ]
+    },
+    "Browser Spawned by Suspicious Shell": {
+      "name": "Browser Spawned by Suspicious Shell",
+      "description": "Web browser launched by PowerShell, CMD, or script engine",
+      "severity": "HIGH",
+      "base_score": 0.85,
+      "mitre_tactic": "TA0002",
+      "mitre_technique": "T1059.001",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "chrome.exe", "firefox.exe", "msedge.exe", "opera.exe", "brave.exe", "iexplore.exe" ],
+          "parent_names": [ "powershell.exe", "cmd.exe", "wscript.exe", "cscript.exe", "mshta.exe", "rundll32.exe" ]
+        }
+      ],
+      "message": "Un navigateur a été lancé par PowerShell, CMD ou un moteur de script. Ce comportement est anormal — un navigateur est généralement lancé par l'utilisateur ou l'explorateur Windows, pas par un shell.",
+      "questions": [
+        {
+          "question": "Pourquoi le navigateur est lancé automatiquement ?",
+          "answer": "Un script ou une commande l’a démarré sans action de l’utilisateur."
+        },
+        {
+          "question": "Est-ce normal ?",
+          "answer": "Non, un navigateur est généralement lancé manuellement."
+        },
+        {
+          "question": "Que vérifier ?",
+          "answer": "La commande qui a lancé le navigateur et l’adresse visitée."
+        }
+      ],
+      "recommendations": [
+        "Analyser la commande du processus parent ayant lancé le navigateur.",
+        "Vérifier les arguments passés au navigateur (URL, profil, mode headless).",
+        "Chercher la source du script parent (fichier VBS, PS1, macro Office).",
+        "Analyser les connexions réseau établies par le navigateur lancé de cette façon.",
+        "Si URL malveillante : bloquer le domaine au niveau du proxy."
+      ],
+      "priority_action": "Analyser la commande du shell parent et l'URL passée au navigateur.",
+      "references": [
+        "MITRE ATT&CK T1059.001 — PowerShell",
+        "MITRE ATT&CK T1204 — User Execution"
+      ]
+    },
+    "Browser Headless or Debug Mode": {
+      "name": "Browser Headless or Debug Mode",
+      "description": "Web browser launched with headless mode or remote debugging (often used by malware)",
+      "severity": "HIGH",
+      "base_score": 0.88,
+      "mitre_tactic": "TA0002",
+      "mitre_technique": "T1189",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "chrome.exe", "firefox.exe", "msedge.exe", "opera.exe", "brave.exe" ],
+          "command_line_contains": [ "--headless", "--remote-debugging-port", "--no-sandbox", "-headless" ]
+        }
+      ],
+      "message": "Un navigateur a été lancé en mode headless ou avec le debugging distant activé. Les malwares utilisent ces modes pour automatiser des actions dans le navigateur (vol de cookies, bypass 2FA, scraping).",
+      "questions": [
+        {
+          "question": "C’est quoi le mode headless ?",
+          "answer": "C’est un mode où le navigateur fonctionne sans interface visible."
+        },
+        {
+          "question": "Pourquoi c’est suspect ?",
+          "answer": "Les malwares utilisent ce mode pour agir discrètement."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Identifier le programme qui a lancé le navigateur et arrêter le processus."
+        }
+      ],
+      "recommendations": [
+        "Identifier quel processus a lancé le navigateur en mode headless.",
+        "Analyser les URL accédées par le navigateur headless (logs réseau).",
+        "Vérifier si des cookies ou sessions ont été volés ou utilisés.",
+        "Le mode --no-sandbox indique une tentative de contournement des protections navigateur.",
+        "Tuer le processus navigateur headless si non autorisé.",
+        "Bloquer les lancements headless via GPO si ce mode n'est pas nécessaire en entreprise."
+      ],
+      "priority_action": "Analyser les URL et actions effectuées par le navigateur headless.",
+      "references": [
+        "MITRE ATT&CK T1189 — Drive-by Compromise",
+        "MITRE ATT&CK T1185 — Browser Session Hijacking"
+      ]
+    },
+    "Browser Downloading Executable": {
+      "name": "Browser Downloading Executable",
+      "description": "Web browser downloading executable or script file",
+      "severity": "HIGH",
+      "base_score": 0.82,
+      "mitre_tactic": "TA0011",
+      "mitre_technique": "T1105",
+      "time_window_ms": 60000,
+      "sequence": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "chrome.exe", "firefox.exe", "msedge.exe", "opera.exe", "brave.exe" ]
+        },
+        {
+          "type": "FILE_WRITE",
+          "object_ends_with": [ ".exe", ".dll", ".ps1", ".vbs", ".js", ".bat", ".cmd" ]
+        }
+      ],
+      "message": "Un navigateur a téléchargé un fichier exécutable ou script. Ce vecteur est classique pour les infections drive-by download, phishing ou téléchargement non autorisé d'outils.",
+      "questions": [
+        {
+          "question": "Pourquoi un fichier a été téléchargé ?",
+          "answer": "Le navigateur a récupéré un programme ou script depuis Internet."
+        },
+        {
+          "question": "Est-ce dangereux ?",
+          "answer": "Oui, surtout si le fichier est inconnu ou non demandé."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Analyser le fichier et ne pas l’ouvrir avant vérification."
+        }
+      ],
+      "recommendations": [
+        "Identifier le fichier téléchargé et son emplacement (Téléchargements, Temp).",
+        "Analyser le hash du fichier (VirusTotal, sandbox).",
+        "Vérifier l'URL source du téléchargement dans l'historique du navigateur.",
+        "Mettre en quarantaine le fichier avant qu'il soit exécuté.",
+        "Bloquer le domaine source si malveillant.",
+        "Vérifier si le fichier a déjà été exécuté depuis le téléchargement."
+      ],
+      "priority_action": "Identifier et mettre en quarantaine le fichier téléchargé avant exécution.",
+      "references": [
+        "MITRE ATT&CK T1105 — Ingress Tool Transfer",
+        "MITRE ATT&CK T1566.002 — Phishing: Spearphishing Link"
+      ]
+    },
+    "OilRig Execute VBS Computername": {
+      "name": "OilRig Execute VBS Computername",
+      "description": "Execution of computername.vbs via cscript to collect hostname",
+      "severity": "HIGH",
+      "base_score": 0.86,
+      "mitre_tactic": "TA0002",
+      "mitre_technique": "T1059.005",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "cscript.exe", "wscript.exe" ],
+          "command_line_contains": [ "computername.vbs", "/nologo" ]
+        }
+      ],
+      "message": "Script VBS OilRig détecté : computername.vbs utilisé pour collecter le nom d'hôte de la machine. Ce script fait partie de l'arsenal de reconnaissance initial du groupe APT34/OilRig.",
+      "questions": [
+        {
+          "question": "C’est quoi ce script VBS ?",
+          "answer": "Un script qui récupère le nom de l’ordinateur."
+        },
+        {
+          "question": "Pourquoi c’est suspect ?",
+          "answer": "Il est utilisé par des attaquants pour collecter des informations."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Vérifier l’origine du script et isoler la machine si nécessaire."
+        }
+      ],
+      "recommendations": [
+        "Identifier l'emplacement du fichier computername.vbs sur le disque et l'analyser.",
+        "Vérifier par quel processus parent ce script a été lancé.",
+        "Chercher d'autres scripts VBS similaires (username.vbs, ipconfig.vbs) sur la machine.",
+        "Examiner la sortie du script — a-t-elle été redirigée vers un fichier (exfil.txt) ?",
+        "Isoler la machine — ce script indique le début d'une chaîne de reconnaissance OilRig."
+      ],
+      "priority_action": "Identifier tous les scripts VBS OilRig présents et l'étendue de la reconnaissance.",
+      "references": [
+        "MITRE ATT&CK T1059.005 — Visual Basic",
+        "MITRE ATT&CK G0049 — OilRig / APT34"
+      ]
+    },
+    "OilRig Execute VBS Username": {
+      "name": "OilRig Execute VBS Username",
+      "description": "Execution of username.vbs via cscript to collect username",
+      "severity": "HIGH",
+      "base_score": 0.86,
+      "mitre_tactic": "TA0002",
+      "mitre_technique": "T1059.005",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "cscript.exe", "wscript.exe" ],
+          "command_line_contains": [ "username.vbs", "/nologo" ]
+        }
+      ],
+      "message": "Script VBS OilRig détecté : username.vbs utilisé pour collecter le nom de l'utilisateur courant. Partie de la chaîne de reconnaissance initiale du groupe APT34/OilRig.",
+      "questions": [
+        {
+          "question": "Pourquoi récupérer le nom d’utilisateur ?",
+          "answer": "Pour identifier la cible et préparer une attaque."
+        },
+        {
+          "question": "Est-ce lié à une attaque ?",
+          "answer": "Oui, c’est souvent une phase de reconnaissance."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Chercher d’autres scripts similaires et analyser la machine."
+        }
+      ],
+      "recommendations": [
+        "Analyser le fichier username.vbs et identifier son origine.",
+        "Vérifier si la sortie est redirigée vers exfil.txt ou un fichier de staging.",
+        "Corréler avec computername.vbs — si les deux sont présents, reconnaissance OilRig en cours.",
+        "Chercher d'autres outils OilRig (plink.exe, b.exe, curl avec POST).",
+        "Isoler la machine et escalader au CSIRT."
+      ],
+      "priority_action": "Corréler avec computername.vbs — si les deux sont présents, OilRig confirmé.",
+      "references": [
+        "MITRE ATT&CK T1059.005 — Visual Basic",
+        "MITRE ATT&CK G0049 — OilRig / APT34"
+      ]
+    },
+    "OilRig Current User Discovery": {
+      "name": "OilRig Current User Discovery",
+      "description": "Collection of the current user using whoami",
+      "severity": "MEDIUM",
+      "base_score": 0.72,
+      "mitre_tactic": "TA0007",
+      "mitre_technique": "T1033",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "whoami" ]
+        }
+      ],
+      "message": "Exécution de whoami détectée. Dans le contexte OilRig, cette commande fait partie d'une phase de reconnaissance burst pour identifier l'environnement cible avant les actions suivantes.",
+      "questions": [
+        {
+          "question": "Pourquoi la commande whoami est utilisée ?",
+          "answer": "Elle permet de connaître l’utilisateur actuellement connecté."
+        },
+        {
+          "question": "Est-ce dangereux ?",
+          "answer": "Seule non, mais combinée à d’autres commandes cela peut indiquer une reconnaissance d’attaque."
+        },
+        {
+          "question": "Que vérifier ?",
+          "answer": "Le programme qui a lancé la commande et s’il y a d’autres actions similaires."
+        }
+      ],
+      "recommendations": [
+        "Vérifier le contexte : whoami seul est parfois légitime, mais associé à d'autres commandes de reconnaissance, c'est suspect.",
+        "Corréler avec d'autres commandes de découverte (hostname, ipconfig, net user) dans la même fenêtre de temps.",
+        "Identifier le processus parent ayant lancé whoami.",
+        "Si pattern OilRig Recon Burst détecté en parallèle : isoler immédiatement.",
+        "Analyser si la sortie a été redirigée vers un fichier."
+      ],
+      "priority_action": "Corréler avec d'autres commandes de reconnaissance pour confirmer un pattern OilRig.",
+      "references": [
+        "MITRE ATT&CK T1033 — System Owner/User Discovery",
+        "MITRE ATT&CK G0049 — OilRig / APT34"
+      ]
+    },
+    "OilRig Hostname Discovery": {
+      "name": "OilRig Hostname Discovery",
+      "description": "Collection of hostname using hostname command",
+      "severity": "MEDIUM",
+      "base_score": 0.72,
+      "mitre_tactic": "TA0007",
+      "mitre_technique": "T1082",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "hostname" ]
+        }
+      ],
+      "message": "Commande hostname détectée. Dans le contexte OilRig, elle fait partie d'un burst de reconnaissance pour cartographier l'environnement victime.",
+      "questions": [
+        {
+          "question": "Pourquoi récupérer le nom de la machine ?",
+          "answer": "Pour identifier l’ordinateur dans le réseau."
+        },
+        {
+          "question": "C’est suspect ?",
+          "answer": "Oui si cela fait partie d’une série de commandes automatiques."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Vérifier le contexte et surveiller d’autres activités suspectes."
+        }
+      ],
+      "recommendations": [
+        "Corréler avec d'autres commandes de reconnaissance dans la même fenêtre de temps (whoami, ipconfig, systeminfo).",
+        "Identifier le processus parent et s'il s'agit d'un script automatisé.",
+        "Vérifier si la sortie est capturée dans un fichier (exfil.txt pattern OilRig).",
+        "Si plusieurs commandes de découverte sont détectées ensemble : isoler la machine.",
+        "Chercher la présence de scripts VBS OilRig (computername.vbs, username.vbs)."
+      ],
+      "priority_action": "Corréler avec d'autres commandes découverte — isoler si pattern burst détecté.",
+      "references": [
+        "MITRE ATT&CK T1082 — System Information Discovery",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Network Interface Discovery": {
+      "name": "OilRig Network Interface Discovery",
+      "description": "Network interface configuration discovery using ipconfig /all",
+      "severity": "MEDIUM",
+      "base_score": 0.75,
+      "mitre_tactic": "TA0007",
+      "mitre_technique": "T1016",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "ipconfig", "/all" ]
+        }
+      ],
+      "message": "Exécution de ipconfig /all détectée. OilRig utilise cette commande pour découvrir la configuration réseau complète : adresses IP, passerelles, serveurs DNS, domaine Active Directory.",
+      "questions": [
+        {
+          "question": "Pourquoi exécuter ipconfig ?",
+          "answer": "Pour voir la configuration réseau de l’ordinateur."
+        },
+        {
+          "question": "Pourquoi c’est suspect ?",
+          "answer": "Les attaquants l’utilisent pour comprendre le réseau."
+        },
+        {
+          "question": "Que vérifier ?",
+          "answer": "Si la commande est automatisée ou suivie d’autres actions."
+        }
+      ],
+      "recommendations": [
+        "Vérifier le contexte d'exécution : script automatisé ou commande manuelle ?",
+        "Corréler avec whoami, hostname, systeminfo dans la même fenêtre de temps.",
+        "Identifier si la sortie est redirigée vers exfil.txt.",
+        "Si plusieurs commandes de découverte réseau sont enchaînées : pattern OilRig probable.",
+        "Surveiller les connexions réseau suivant cette commande."
+      ],
+      "priority_action": "Vérifier si la sortie est capturée dans un fichier de staging pour exfiltration.",
+      "references": [
+        "MITRE ATT&CK T1016 — System Network Configuration Discovery",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Domain Account Discovery": {
+      "name": "OilRig Domain Account Discovery",
+      "description": "Domain account discovery using net user /domain",
+      "severity": "HIGH",
+      "base_score": 0.84,
+      "mitre_tactic": "TA0007",
+      "mitre_technique": "T1087.002",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "net user", "/domain" ]
+        }
+      ],
+      "message": "Énumération des comptes du domaine Active Directory via 'net user /domain'. OilRig utilise cette commande pour identifier des comptes privilégiés à cibler pour le mouvement latéral.",
+      "questions": [
+        {
+          "question": "Pourquoi lister les comptes du domaine ?",
+          "answer": "Pour identifier les utilisateurs et comptes importants."
+        },
+        {
+          "question": "C’est dangereux ?",
+          "answer": "Oui, cela peut préparer une attaque ciblée."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Vérifier qui a exécuté la commande et protéger les comptes sensibles."
+        }
+      ],
+      "recommendations": [
+        "Identifier qui a exécuté cette commande et depuis quel contexte.",
+        "Corréler avec 'net group /domain' et 'net group \"domain admins\" /domain' dans la même fenêtre.",
+        "Si plusieurs commandes d'énumération AD sont chaînées : reconnaissance OilRig confirmée.",
+        "Vérifier les comptes privilégiés identifiés et renforcer leur protection (MFA, PAW).",
+        "Isoler la machine si d'autres indicateurs OilRig sont présents."
+      ],
+      "priority_action": "Corréler avec l'énumération de groupes AD — pattern OilRig de reconnaissance.",
+      "references": [
+        "MITRE ATT&CK T1087.002 — Account Discovery: Domain Account",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Domain Group Discovery": {
+      "name": "OilRig Domain Group Discovery",
+      "description": "Domain group discovery using net group /domain",
+      "severity": "HIGH",
+      "base_score": 0.84,
+      "mitre_tactic": "TA0007",
+      "mitre_technique": "T1069.002",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "net group", "/domain" ]
+        }
+      ],
+      "message": "Énumération des groupes du domaine Active Directory via 'net group /domain'. OilRig cible les groupes Domain Admins, SQL Admins pour identifier les comptes à haute valeur.",
+      "questions": [
+        {
+          "question": "Pourquoi lister les groupes du domaine ?",
+          "answer": "Pour identifier les groupes avec des privilèges élevés."
+        },
+        {
+          "question": "Pourquoi c’est critique ?",
+          "answer": "Cela aide à cibler les administrateurs."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Surveiller les comptes sensibles et vérifier les accès."
+        }
+      ],
+      "recommendations": [
+        "Identifier le processus et le contexte d'exécution.",
+        "Corréler avec 'net group \"domain admins\" /domain' — ciblage des admins.",
+        "Vérifier si des groupes sensibles ont été énumérés (Domain Admins, Enterprise Admins, SQL Admins).",
+        "Si pattern OilRig Recon Burst confirmé : isoler la machine immédiatement.",
+        "Renforcer la protection des comptes membres des groupes énumérés."
+      ],
+      "priority_action": "Vérifier si les groupes Domain Admins et SQL Admins ont été ciblés.",
+      "references": [
+        "MITRE ATT&CK T1069.002 — Permission Groups Discovery: Domain Groups",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Domain Admins Discovery": {
+      "name": "OilRig Domain Admins Discovery",
+      "description": "Discovery of the domain admins group",
+      "severity": "HIGH",
+      "base_score": 0.86,
+      "mitre_tactic": "TA0007",
+      "mitre_technique": "T1069.002",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "net group", "domain admins", "/domain" ]
+        }
+      ],
+      "message": "Énumération explicite du groupe 'Domain Admins' détectée. OilRig cible directement ce groupe pour identifier les comptes à compromettre en priorité pour escalader les privilèges au niveau domaine.",
+      "questions": [
+        {
+          "question": "Pourquoi cibler les administrateurs du domaine ?",
+          "answer": "Ils ont le contrôle total du système."
+        },
+        {
+          "question": "C’est grave ?",
+          "answer": "Oui, c’est un objectif principal des attaquants."
+        },
+        {
+          "question": "Que faire immédiatement ?",
+          "answer": "Renforcer la sécurité des comptes administrateurs."
+        }
+      ],
+      "recommendations": [
+        "Cette commande montre un ciblage explicite des administrateurs de domaine.",
+        "Renforcer immédiatement la protection des comptes Domain Admins (rotation des mots de passe, MFA).",
+        "Vérifier si des tentatives d'authentification anormales sont détectées sur ces comptes.",
+        "Activer les alertes sur toute utilisation des comptes Domain Admins.",
+        "Isoler la machine et escalader au CSIRT — ciblage AD de niveau APT."
+      ],
+      "priority_action": "Renforcer la protection des comptes Domain Admins immédiatement — ciblage direct.",
+      "references": [
+        "MITRE ATT&CK T1069.002 — Domain Groups Discovery",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Local Account Discovery": {
+      "name": "OilRig Local Account Discovery",
+      "description": "Local account discovery using net user",
+      "severity": "MEDIUM",
+      "base_score": 0.78,
+      "mitre_tactic": "TA0007",
+      "mitre_technique": "T1087.001",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "net user" ]
+        }
+      ],
+      "message": "Énumération des comptes locaux via 'net user'. OilRig collecte les comptes locaux pour identifier des administrateurs locaux utilisables pour le mouvement latéral ou l'escalade de privilèges.",
+      "questions": [
+        {
+          "question": "Pourquoi lister les comptes locaux ?",
+          "answer": "Pour trouver des comptes exploitables sur la machine."
+        },
+        {
+          "question": "Est-ce suspect ?",
+          "answer": "Oui si c’est automatisé ou répété."
+        },
+        {
+          "question": "Que vérifier ?",
+          "answer": "Les comptes existants et leurs droits."
+        }
+      ],
+      "recommendations": [
+        "Vérifier le contexte : net user seul est parfois légitime (administration IT).",
+        "Corréler avec d'autres commandes de découverte dans la même fenêtre de temps.",
+        "Si pattern burst OilRig détecté : traiter comme reconnaissance APT.",
+        "Vérifier les comptes locaux existants et désactiver les comptes inutilisés.",
+        "S'assurer que l'administrateur local n'utilise pas un mot de passe par défaut ou partagé."
+      ],
+      "priority_action": "Corréler avec d'autres commandes — net user seul peut être légitime.",
+      "references": [
+        "MITRE ATT&CK T1087.001 — Account Discovery: Local Account",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Local Administrators Group Discovery": {
+      "name": "OilRig Local Administrators Group Discovery",
+      "description": "Discovery of local administrators group",
+      "severity": "HIGH",
+      "base_score": 0.82,
+      "mitre_tactic": "TA0007",
+      "mitre_technique": "T1069.001",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "net localgroup", "administrators" ]
+        }
+      ],
+      "message": "Énumération du groupe Administrateurs local via 'net localgroup administrators'. OilRig utilise cette commande pour identifier les comptes à haute valeur sur la machine locale.",
+      "questions": [
+        {
+          "question": "Pourquoi vérifier les administrateurs locaux ?",
+          "answer": "Pour trouver des comptes avec des privilèges élevés."
+        },
+        {
+          "question": "C’est dangereux ?",
+          "answer": "Oui, ces comptes peuvent être utilisés pour contrôler la machine."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Vérifier les membres du groupe administrateurs."
+        }
+      ],
+      "recommendations": [
+        "Identifier le processus parent et l'utilisateur ayant lancé cette commande.",
+        "Vérifier les membres du groupe Administrateurs local — sont-ils tous légitimes ?",
+        "Corréler avec 'net user', 'net group /domain' dans la même fenêtre de temps.",
+        "Si pattern OilRig confirmé : isoler et escalader.",
+        "Restreindre le groupe Administrateurs local selon le principe du moindre privilège."
+      ],
+      "priority_action": "Vérifier les membres du groupe Administrateurs local et leur légitimité.",
+      "references": [
+        "MITRE ATT&CK T1069.001 — Permission Groups Discovery: Local Groups",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Network Connections Discovery": {
+      "name": "OilRig Network Connections Discovery",
+      "description": "View network connections using netstat -na",
+      "severity": "MEDIUM",
+      "base_score": 0.76,
+      "mitre_tactic": "TA0007",
+      "mitre_technique": "T1049",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "netstat", "-na" ]
+        }
+      ],
+      "message": "Exécution de 'netstat -na' détectée. OilRig utilise cette commande pour cartographier les connexions réseau actives et identifier des services accessibles ou des canaux de communication C2 existants.",
+      "questions": [
+        {
+          "question": "Pourquoi utiliser netstat ?",
+          "answer": "Pour voir les connexions réseau actives."
+        },
+        {
+          "question": "Pourquoi c’est suspect ?",
+          "answer": "Les attaquants analysent les connexions existantes."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Vérifier les connexions actives et leur origine."
+        }
+      ],
+      "recommendations": [
+        "Vérifier le contexte et le processus parent.",
+        "Corréler avec d'autres commandes de découverte réseau (ipconfig, nslookup).",
+        "Si la sortie est redirigée vers exfil.txt : pattern OilRig de staging confirmé.",
+        "Analyser les connexions réseau actives sur la machine au moment de l'événement.",
+        "Isoler si d'autres indicateurs OilRig sont détectés en parallèle."
+      ],
+      "priority_action": "Vérifier si la sortie est capturée pour exfiltration (redirection vers fichier).",
+      "references": [
+        "MITRE ATT&CK T1049 — System Network Connections Discovery",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Process Discovery": {
+      "name": "OilRig Process Discovery",
+      "description": "Process discovery using tasklist",
+      "severity": "MEDIUM",
+      "base_score": 0.74,
+      "mitre_tactic": "TA0007",
+      "mitre_technique": "T1057",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "tasklist" ]
+        }
+      ],
+      "message": "Exécution de tasklist détectée. OilRig collecte la liste des processus actifs pour identifier les outils de sécurité présents (AV, EDR) et adapter ses techniques d'évasion.",
+      "questions": [
+        {
+          "question": "Pourquoi lister les processus ?",
+          "answer": "Pour voir quels programmes sont en cours d’exécution."
+        },
+        {
+          "question": "Pourquoi c’est dangereux ?",
+          "answer": "Un attaquant peut chercher à désactiver les protections."
+        },
+        {
+          "question": "Que vérifier ?",
+          "answer": "Les processus suspects ou inconnus."
+        }
+      ],
+      "recommendations": [
+        "Corréler avec d'autres commandes de découverte dans la même fenêtre de temps.",
+        "Vérifier si la sortie est redirigée vers un fichier de staging.",
+        "Tasklist seul peut être légitime — le contexte (script automatisé, burst de commandes) est déterminant.",
+        "Si pattern OilRig Recon Burst confirmé : isoler la machine.",
+        "Analyser si des processus de sécurité sont ciblés suite à cette découverte."
+      ],
+      "priority_action": "Évaluer le contexte — tasklist seul est bénin, en burst OilRig c'est critique.",
+      "references": [
+        "MITRE ATT&CK T1057 — Process Discovery",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Service Discovery": {
+      "name": "OilRig Service Discovery",
+      "description": "Service discovery using sc query",
+      "severity": "MEDIUM",
+      "base_score": 0.75,
+      "mitre_tactic": "TA0007",
+      "mitre_technique": "T1007",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "sc query" ]
+        }
+      ],
+      "message": "Exécution de 'sc query' détectée. OilRig énumère les services Windows pour identifier des services vulnérables, des outils de sécurité à désactiver, ou des vecteurs de persistance.",
+      "questions": [
+        {
+          "question": "Pourquoi vérifier les services ?",
+          "answer": "Pour identifier les services actifs sur le système."
+        },
+        {
+          "question": "C’est suspect ?",
+          "answer": "Oui si cela fait partie d’une série de reconnaissance."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Surveiller les modifications de services après cette action."
+        }
+      ],
+      "recommendations": [
+        "Corréler avec tasklist, systeminfo et d'autres commandes de découverte.",
+        "Vérifier si des services de sécurité (AV, EDR, Firewall) ont été ciblés suite à cette commande.",
+        "Si la sortie est capturée dans un fichier : staging pour exfiltration OilRig.",
+        "Surveiller les modifications de services dans les minutes suivant cette commande.",
+        "Isoler si pattern burst OilRig confirmé."
+      ],
+      "priority_action": "Surveiller les actions sur les services dans les minutes suivantes.",
+      "references": [
+        "MITRE ATT&CK T1007 — System Service Discovery",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig System Information Discovery": {
+      "name": "OilRig System Information Discovery",
+      "description": "System information discovery using systeminfo",
+      "severity": "MEDIUM",
+      "base_score": 0.78,
+      "mitre_tactic": "TA0007",
+      "mitre_technique": "T1082",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "systeminfo" ]
+        }
+      ],
+      "message": "Exécution de systeminfo détectée. OilRig utilise cette commande pour collecter des informations système complètes : OS, patches, domaine, RAM, carte réseau — utilisé pour évaluer la cible et choisir les exploits.",
+      "questions": [
+        {
+          "question": "Pourquoi utiliser systeminfo ?",
+          "answer": "Pour obtenir des informations détaillées sur l’ordinateur."
+        },
+        {
+          "question": "Pourquoi c’est suspect ?",
+          "answer": "Un attaquant peut utiliser ces infos pour exploiter des failles."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Vérifier si d’autres commandes similaires ont été exécutées."
+        }
+      ],
+      "recommendations": [
+        "Corréler avec d'autres commandes de reconnaissance dans la même fenêtre de temps.",
+        "Vérifier si la sortie est redirigée vers exfil.txt (pattern OilRig staging).",
+        "La liste des patches peut révéler des vulnérabilités exploitables — surveiller les exploits suivants.",
+        "Si systeminfo fait partie d'un burst de commandes : isolation immédiate.",
+        "Analyser si les informations collectées correspondent à une cible de valeur."
+      ],
+      "priority_action": "Vérifier si la sortie est capturée — les infos de patch peuvent orienter des exploits.",
+      "references": [
+        "MITRE ATT&CK T1082 — System Information Discovery",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Registry Query Uninstall": {
+      "name": "OilRig Registry Query Uninstall",
+      "description": "Registry query of installed software via CurrentVersion\\Uninstall",
+      "severity": "HIGH",
+      "base_score": 0.84,
+      "mitre_tactic": "TA0007",
+      "mitre_technique": "T1012",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "reg query", "CurrentVersion\\Uninstall" ]
+        }
+      ],
+      "message": "OilRig énumère les logiciels installés via le registre. Cette technique permet d'identifier les outils de sécurité, les logiciels vulnérables, et d'adapter les techniques d'évasion et d'exploitation.",
+      "questions": [
+        {
+          "question": "Pourquoi consulter les logiciels installés ?",
+          "answer": "Pour identifier les programmes présents sur la machine."
+        },
+        {
+          "question": "C’est dangereux ?",
+          "answer": "Oui, cela peut aider un attaquant à contourner les protections."
+        },
+        {
+          "question": "Que vérifier ?",
+          "answer": "Si des outils de sécurité sont ciblés ou manipulés."
+        }
+      ],
+      "recommendations": [
+        "Corréler avec d'autres commandes de découverte système OilRig.",
+        "La liste des logiciels peut permettre à l'attaquant d'identifier des AV/EDR à contourner.",
+        "Surveiller les actions sur les logiciels de sécurité dans les minutes suivantes.",
+        "Si pattern OilRig Recon Burst confirmé : isoler immédiatement.",
+        "Vérifier si la sortie est redirigée vers un fichier de staging."
+      ],
+      "priority_action": "Surveiller les actions sur les outils de sécurité suite à cette énumération.",
+      "references": [
+        "MITRE ATT&CK T1012 — Query Registry",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig SQL Admins Discovery": {
+      "name": "OilRig SQL Admins Discovery",
+      "description": "Discovery of SQL Admins domain group",
+      "severity": "HIGH",
+      "base_score": 0.84,
+      "mitre_tactic": "TA0007",
+      "mitre_technique": "T1069.002",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "net group", "SQL Admins", "/domain" ]
+        }
+      ],
+      "message": "OilRig cible explicitement le groupe 'SQL Admins' du domaine. Cette énumération indique un intérêt pour les serveurs SQL — données financières, bases clients, credentials SQL.",
+      "questions": [
+        {
+          "question": "Pourquoi cibler les SQL Admins ?",
+          "answer": "Ils ont accès aux bases de données sensibles."
+        },
+        {
+          "question": "Pourquoi c’est critique ?",
+          "answer": "Cela peut mener à un vol de données importantes."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Renforcer la sécurité des comptes SQL Admins."
+        }
+      ],
+      "recommendations": [
+        "Renforcer immédiatement la protection des comptes membres du groupe SQL Admins.",
+        "Vérifier si des serveurs SQL sont accessibles depuis cette machine.",
+        "Activer la surveillance des authentifications sur les serveurs SQL.",
+        "Corréler avec d'autres commandes d'énumération AD OilRig.",
+        "Isoler la machine et escalader — ciblage explicite d'assets critiques (bases de données)."
+      ],
+      "priority_action": "Renforcer la protection des comptes SQL Admins et surveiller les serveurs SQL.",
+      "references": [
+        "MITRE ATT&CK T1069.002 — Domain Groups Discovery",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Plink Download": {
+      "name": "OilRig Plink Download",
+      "description": "Download of plink.exe using Invoke-WebRequest",
+      "severity": "CRITICAL",
+      "base_score": 0.94,
+      "mitre_tactic": "TA0011",
+      "mitre_technique": "T1105",
+      "time_window_ms": 60000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "Invoke-WebRequest", "plink.exe", "-OutFile" ]
+        }
+      ],
+      "message": "CRITIQUE — OilRig télécharge plink.exe (client SSH PuTTY) via PowerShell. plink.exe sera utilisé pour créer un tunnel SSH inverse permettant à l'attaquant d'accéder au réseau interne depuis l'extérieur.",
+      "questions": [
+        {
+          "question": "C’est quoi plink.exe ?",
+          "answer": "Un outil pour créer des connexions SSH."
+        },
+        {
+          "question": "Pourquoi c’est dangereux ?",
+          "answer": "Il peut être utilisé pour créer un accès secret à distance."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Bloquer le fichier et vérifier les connexions réseau."
+        }
+      ],
+      "recommendations": [
+        "Bloquer immédiatement la connexion vers l'URL source du téléchargement.",
+        "Mettre en quarantaine le fichier plink.exe téléchargé avant son exécution.",
+        "Surveiller toute tentative d'exécution de plink.exe sur cette machine.",
+        "Bloquer les connexions SSH sortantes non autorisées au niveau du pare-feu.",
+        "Isoler la machine — le tunnel SSH inverse est imminent si plink.exe est déjà téléchargé.",
+        "Escalader au CSIRT — création d'un backdoor réseau OilRig en cours."
+      ],
+      "priority_action": "Bloquer plink.exe avant exécution — tunnel SSH inverse imminent.",
+      "references": [
+        "MITRE ATT&CK T1105 — Ingress Tool Transfer",
+        "MITRE ATT&CK T1572 — Protocol Tunneling",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Plink Reverse SSH Tunnel": {
+      "name": "OilRig Plink Reverse SSH Tunnel",
+      "description": "plink used for SSH reverse tunneling with -R",
+      "severity": "CRITICAL",
+      "base_score": 0.97,
+      "mitre_tactic": "TA0011",
+      "mitre_technique": "T1572",
+      "time_window_ms": 60000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "plink.exe" ],
+          "command_line_contains": [ "-R", "-ssh", "-N", "-no-antispoof", "-pw" ]
+        }
+      ],
+      "message": "CRITIQUE — Tunnel SSH inverse créé via plink.exe (OilRig). L'argument -R indique un port forwarding inverse : l'attaquant dispose maintenant d'un accès persistant au réseau interne depuis son serveur externe.",
+      "questions": [
+        {
+          "question": "C’est quoi un tunnel SSH inverse ?",
+          "answer": "Un accès distant caché vers l’ordinateur."
+        },
+        {
+          "question": "Pourquoi c’est critique ?",
+          "answer": "Un attaquant peut contrôler le réseau à distance."
+        },
+        {
+          "question": "Que faire immédiatement ?",
+          "answer": "Arrêter le processus et isoler la machine."
+        }
+      ],
+      "recommendations": [
+        "Tuer immédiatement le processus plink.exe pour couper le tunnel.",
+        "Isoler la machine du réseau — l'attaquant a un accès actif au réseau interne.",
+        "Identifier le serveur SSH distant (adresse IP dans les arguments) et le bloquer au pare-feu.",
+        "Vérifier si d'autres machines ont établi des connexions vers le même serveur distant.",
+        "Effectuer une analyse forensique complète — l'attaquant a eu un accès réseau interne.",
+        "Escalader immédiatement au CSIRT — backdoor réseau OilRig actif."
+      ],
+      "priority_action": "Tuer plink.exe immédiatement et isoler — tunnel SSH inverse actif vers l'extérieur.",
+      "references": [
+        "MITRE ATT&CK T1572 — Protocol Tunneling",
+        "MITRE ATT&CK T1090 — Proxy",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig DNS Discovery": {
+      "name": "OilRig DNS Discovery",
+      "description": "nslookup used against sisl.lab.uic.edu / WATERFALLS",
+      "severity": "MEDIUM",
+      "base_score": 0.78,
+      "mitre_tactic": "TA0007",
+      "mitre_technique": "T1018",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "nslookup", "sisl.lab.uic.edu", "WATERFALLS" ]
+        }
+      ],
+      "message": "OilRig effectue une résolution DNS ciblée pour découvrir des hôtes spécifiques du réseau (sisl.lab.uic.edu, WATERFALLS). Cette technique de découverte réseau aide à cartographier l'infrastructure interne.",
+      "questions": [
+        {
+          "question": "Pourquoi utiliser nslookup ?",
+          "answer": "Pour trouver des machines sur le réseau."
+        },
+        {
+          "question": "C’est suspect ?",
+          "answer": "Oui si cela cible des serveurs internes."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Surveiller les connexions vers ces machines."
+        }
+      ],
+      "recommendations": [
+        "Identifier les hôtes ciblés par nslookup et évaluer leur sensibilité.",
+        "Vérifier si des tentatives de connexion vers ces hôtes suivent la résolution DNS.",
+        "Corréler avec d'autres commandes de découverte réseau OilRig.",
+        "Surveiller le trafic réseau vers les hôtes identifiés.",
+        "Si pattern OilRig confirmé : isoler la machine."
+      ],
+      "priority_action": "Surveiller les connexions vers les hôtes résolus par nslookup.",
+      "references": [
+        "MITRE ATT&CK T1018 — Remote System Discovery",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Credential Manager Dump": {
+      "name": "OilRig Credential Manager Dump",
+      "description": "Execution of b.exe to dump credentials from Windows Credential Manager",
+      "severity": "CRITICAL",
+      "base_score": 0.96,
+      "mitre_tactic": "TA0006",
+      "mitre_technique": "T1555.004",
+      "time_window_ms": 60000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "object_contains": [ "\\Desktop\\b.exe" ]
+        }
+      ],
+      "message": "CRITIQUE — OilRig exécute b.exe depuis le Bureau pour extraire des credentials du Windows Credential Manager. Cet outil vole les mots de passe stockés : RDP, navigateurs, applications Windows.",
+      "questions": [
+        {
+          "question": "Pourquoi accéder au Credential Manager ?",
+          "answer": "Pour récupérer des mots de passe stockés."
+        },
+        {
+          "question": "C’est grave ?",
+          "answer": "Oui, cela signifie que des identifiants ont été volés."
+        },
+        {
+          "question": "Que faire immédiatement ?",
+          "answer": "Changer tous les mots de passe concernés."
+        }
+      ],
+      "recommendations": [
+        "Identifier et tuer le processus b.exe immédiatement.",
+        "Mettre en quarantaine b.exe pour analyse forensique.",
+        "Considérer que TOUS les credentials stockés dans le Credential Manager sont compromis.",
+        "Forcer la réinitialisation des mots de passe de tous les comptes concernés.",
+        "Vérifier le contenu du Credential Manager : cmdkey /list.",
+        "Effacer tous les credentials stockés : cmdkey /delete pour chaque entrée.",
+        "Escalader au CSIRT — vol de credentials confirmé."
+      ],
+      "priority_action": "Tuer b.exe et réinitialiser TOUS les credentials stockés dans le Credential Manager.",
+      "references": [
+        "MITRE ATT&CK T1555.004 — Credentials from Password Stores: Windows Credential Manager",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Staged Exfiltration via Curl": {
+      "name": "OilRig Staged Exfiltration via Curl",
+      "description": "Exfiltration of exfil.txt using curl multipart POST",
+      "severity": "CRITICAL",
+      "base_score": 0.95,
+      "mitre_tactic": "TA0010",
+      "mitre_technique": "T1041",
+      "time_window_ms": 60000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "curl.exe" ],
+          "command_line_contains": [ "-F", "http://192.168.1.138:8888/file/upload", "exfil.txt" ]
+        }
+      ],
+      "message": "CRITIQUE — OilRig exfiltre exfil.txt vers le serveur C2 (192.168.1.138:8888) via curl multipart POST. Ce fichier contient les résultats de reconnaissance et credentials collectés.",
+      "questions": [
+        {
+          "question": "C’est quoi une exfiltration ?",
+          "answer": "C’est le transfert de données vers un serveur externe."
+        },
+        {
+          "question": "Pourquoi c’est critique ?",
+          "answer": "Des données sensibles peuvent être volées."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Bloquer la connexion et analyser les données envoyées."
+        }
+      ],
+      "recommendations": [
+        "Bloquer immédiatement les connexions vers 192.168.1.138 au niveau réseau.",
+        "Analyser le contenu de exfil.txt — quelles données ont été exfiltrées ?",
+        "Vérifier si la connexion a abouti (données déjà exfiltrées) ou si elle a été bloquée.",
+        "Identifier tous les fichiers de staging (exfil.txt, fsociety.dat) sur la machine.",
+        "Si des credentials sont dans exfil.txt : les réinitialiser immédiatement.",
+        "Escalader et ouvrir un incident de fuite de données si des informations sensibles sont concernées."
+      ],
+      "priority_action": "Bloquer 192.168.1.138 et analyser le contenu de exfil.txt immédiatement.",
+      "references": [
+        "MITRE ATT&CK T1041 — Exfiltration Over C2 Channel",
+        "MITRE ATT&CK T1048 — Exfiltration Over Alternative Protocol",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Hidden File Attribute": {
+      "name": "OilRig Hidden File Attribute",
+      "description": "File hidden using attrib +h",
+      "severity": "MEDIUM",
+      "base_score": 0.72,
+      "mitre_tactic": "TA0005",
+      "mitre_technique": "T1564.001",
+      "time_window_ms": 30000,
+      "conditions": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "attrib", "+h", "exfil.txt" ]
+        }
+      ],
+      "message": "OilRig masque le fichier exfil.txt en le rendant caché via 'attrib +h'. Cette technique d'évasion vise à dissimuler le fichier de staging aux investigations superficielles.",
+      "questions": [
+        {
+          "question": "Pourquoi cacher un fichier ?",
+          "answer": "Pour éviter qu’il soit visible."
+        },
+        {
+          "question": "C’est suspect ?",
+          "answer": "Oui, surtout pour des fichiers liés à une attaque."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Afficher les fichiers cachés et les analyser."
+        }
+      ],
+      "recommendations": [
+        "Localiser le fichier exfil.txt malgré l'attribut caché : dir /a:h ou attrib -h exfil.txt.",
+        "Analyser le contenu de exfil.txt avant sa suppression.",
+        "Vérifier si d'autres fichiers ont été cachés : attrib /s /d | findstr '+H'.",
+        "Corréler avec les étapes d'exfiltration OilRig (curl vers 192.168.1.138).",
+        "Ce masquage indique que l'exfiltration est imminente ou vient de se produire."
+      ],
+      "priority_action": "Localiser et analyser exfil.txt immédiatement avant sa suppression ou exfiltration.",
+      "references": [
+        "MITRE ATT&CK T1564.001 — Hide Artifacts: Hidden Files and Directories",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Recon Burst": {
+      "name": "OilRig Recon Burst",
+      "description": "Burst of reconnaissance commands observed in the ground truth",
+      "severity": "CRITICAL",
+      "base_score": 0.93,
+      "mitre_tactic": "TA0007",
+      "mitre_technique": "T1087",
+      "time_window_ms": 120000,
+      "aggregation": {
+        "type": "PROCESS_CREATE",
+        "distinct_count": 6,
+        "group_by": "command_line",
+        "command_line_contains": [ "whoami", "hostname", "ipconfig", "systeminfo", "net user /domain", "net group /domain", "net localgroup administrators", "netstat -na", "tasklist", "sc query", "reg query" ]
+      },
+      "message": "CRITIQUE — Burst de commandes de reconnaissance OilRig détecté : 6+ commandes distinctes en 2 minutes. Ce pattern automatisé est la signature de la phase de découverte initiale d'APT34/OilRig.",
+      "questions": [
+        {
+          "question": "C’est quoi un burst de reconnaissance ?",
+          "answer": "Plusieurs commandes d’analyse exécutées rapidement."
+        },
+        {
+          "question": "Pourquoi c’est critique ?",
+          "answer": "Cela indique une attaque active en cours."
+        },
+        {
+          "question": "Que faire immédiatement ?",
+          "answer": "Isoler la machine et alerter l’équipe sécurité."
+        }
+      ],
+      "recommendations": [
+        "Isoler immédiatement la machine — compromission active par OilRig confirmée.",
+        "Ne pas attendre d'autres événements : ce burst est suffisant pour confirmer l'APT.",
+        "Capturer l'état de la mémoire et du disque pour analyse forensique.",
+        "Identifier l'outil ou script ayant orchestré ces commandes en rafale.",
+        "Scanner l'ensemble du réseau pour des comportements similaires sur d'autres hôtes.",
+        "Escalader immédiatement au CSIRT — opération APT34 en cours.",
+        "Initier le plan de réponse aux incidents APT de votre organisation."
+      ],
+      "priority_action": "Isolation immédiate + escalade CSIRT — APT34/OilRig confirmé sur cette machine.",
+      "references": [
+        "MITRE ATT&CK T1087 — Account Discovery",
+        "MITRE ATT&CK G0049 — OilRig / APT34",
+        "MITRE ATT&CK TA0007 — Discovery"
+      ]
+    },
+    "OilRig VBS to Staging": {
+      "name": "OilRig VBS to Staging",
+      "description": "VBS payload execution followed by writes to exfil.txt",
+      "severity": "CRITICAL",
+      "base_score": 0.94,
+      "mitre_tactic": "TA0009",
+      "mitre_technique": "T1074",
+      "time_window_ms": 90000,
+      "sequence": [
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "cscript.exe", "wscript.exe" ],
+          "command_line_contains": [ "computername.vbs", "username.vbs" ]
+        },
+        {
+          "type": "FILE_WRITE",
+          "object_contains": [ "exfil.txt" ]
+        }
+      ],
+      "message": "CRITIQUE — Séquence OilRig confirmée : exécution de scripts VBS de reconnaissance suivie d'écriture dans exfil.txt. Les données collectées sont en cours de staging pour exfiltration imminente.",
+      "questions": [
+        {
+          "question": "Que signifie cette alerte ?",
+          "answer": "Des scripts ont collecté des informations et les ont enregistrées dans un fichier."
+        },
+        {
+          "question": "Pourquoi c’est dangereux ?",
+          "answer": "Ces données peuvent être envoyées à un attaquant."
+        },
+        {
+          "question": "Que faire immédiatement ?",
+          "answer": "Bloquer les transferts réseau et analyser le fichier exfil.txt."
+        }
+      ],
+      "recommendations": [
+        "Analyser immédiatement le contenu de exfil.txt — quelles données sont collectées ?",
+        "Bloquer curl.exe pour empêcher l'étape d'exfiltration suivante.",
+        "Identifier et supprimer les scripts VBS OilRig (computername.vbs, username.vbs).",
+        "Isoler la machine — l'exfiltration vers 192.168.1.138 est la prochaine étape.",
+        "Vérifier si fsociety.dat est également présent sur la machine.",
+        "Escalader au CSIRT — séquence OilRig complète en cours."
+      ],
+      "priority_action": "Bloquer curl.exe immédiatement pour stopper l'exfiltration imminente.",
+      "references": [
+        "MITRE ATT&CK T1074 — Data Staged",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Staging to Exfiltration": {
+      "name": "OilRig Staging to Exfiltration",
+      "description": "Staging file creation followed by curl exfiltration",
+      "severity": "CRITICAL",
+      "base_score": 0.98,
+      "mitre_tactic": "TA0010",
+      "mitre_technique": "T1041",
+      "time_window_ms": 120000,
+      "sequence": [
+        {
+          "type": "FILE_WRITE",
+          "object_contains": [ "exfil.txt", "fsociety.dat" ]
+        },
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "curl.exe" ],
+          "command_line_contains": [ "-F", "http://192.168.1.138:8888/file/upload" ]
+        }
+      ],
+      "message": "CRITIQUE — Séquence staging → exfiltration OilRig confirmée : création du fichier de staging suivie d'un upload curl vers le C2. Des données ont été ou sont en cours d'exfiltration vers 192.168.1.138.",
+      "questions": [
+        {
+          "question": "C’est quoi le staging ?",
+          "answer": "C’est le stockage temporaire des données avant leur envoi."
+        },
+        {
+          "question": "Pourquoi c’est critique ?",
+          "answer": "Les données sont en train d’être envoyées vers un serveur externe."
+        },
+        {
+          "question": "Que faire ?",
+          "answer": "Bloquer la connexion réseau et vérifier les données volées."
+        }
+      ],
+      "recommendations": [
+        "Bloquer IMMÉDIATEMENT les connexions vers 192.168.1.138:8888 au niveau réseau.",
+        "Vérifier si le transfert curl a abouti — les données sont-elles déjà exfiltrées ?",
+        "Analyser exfil.txt et fsociety.dat pour comprendre l'étendue des données volées.",
+        "Si des données sensibles sont confirmées : déclencher la procédure de notification de fuite.",
+        "Isoler la machine et conserver tous les fichiers de staging comme preuves.",
+        "Escalader au CSIRT et potentiellement au DPO si données personnelles concernées."
+      ],
+      "priority_action": "Bloquer 192.168.1.138:8888 immédiatement — exfiltration en cours.",
+      "references": [
+        "MITRE ATT&CK T1041 — Exfiltration Over C2 Channel",
+        "MITRE ATT&CK T1074 — Data Staged",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Plink Download Then Tunnel": {
+      "name": "OilRig Plink Download Then Tunnel",
+      "description": "Plink download followed by reverse SSH tunnel creation",
+      "severity": "CRITICAL",
+      "base_score": 0.99,
+      "mitre_tactic": "TA0011",
+      "mitre_technique": "T1572",
+      "time_window_ms": 180000,
+      "sequence": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "Invoke-WebRequest", "plink.exe", "-OutFile" ]
+        },
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "plink.exe" ],
+          "command_line_contains": [ "-R", "-ssh", "-N", "-no-antispoof" ]
+        }
+      ],
+      "message": "CRITIQUE — Séquence complète OilRig : téléchargement de plink.exe suivi de la création d'un tunnel SSH inverse. L'attaquant dispose d'un accès persistant et bidirectionnel au réseau interne.",
+      "questions": [
+        {
+          "question": "Que s’est-il passé ?",
+          "answer": "Un outil a été téléchargé puis utilisé pour créer un accès distant."
+        },
+        {
+          "question": "Pourquoi c’est critique ?",
+          "answer": "Cela permet à un attaquant d’accéder au réseau à distance."
+        },
+        {
+          "question": "Que faire immédiatement ?",
+          "answer": "Couper la connexion et arrêter le programme plink."
+        }
+      ],
+      "recommendations": [
+        "Tuer plink.exe immédiatement pour couper le tunnel SSH.",
+        "Isoler la machine du réseau — accès distant actif confirmé.",
+        "Bloquer le serveur SSH distant au niveau pare-feu (IP dans les arguments de plink).",
+        "Vérifier si l'attaquant a eu le temps d'utiliser le tunnel (logs SSH, connexions récentes).",
+        "Scanner toutes les machines du réseau pour des instances de plink.exe.",
+        "Escalader au CSIRT — backdoor réseau OilRig établi et potentiellement utilisé."
+      ],
+      "priority_action": "Tuer plink.exe + isoler + bloquer le C2 SSH — accès distant OilRig actif.",
+      "references": [
+        "MITRE ATT&CK T1572 — Protocol Tunneling",
+        "MITRE ATT&CK T1105 — Ingress Tool Transfer",
+        "MITRE ATT&CK G0049 — OilRig"
+      ]
+    },
+    "OilRig Full Ground Truth Chain": {
+      "name": "OilRig Full Ground Truth Chain",
+      "description": "Reconnaissance, tunneling, credential dumping, exfiltration and cleanup chain",
+      "severity": "CRITICAL",
+      "base_score": 0.99,
+      "mitre_tactic": "TA0010",
+      "mitre_technique": "T1041",
+      "time_window_ms": 240000,
+      "sequence": [
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "whoami", "hostname", "ipconfig", "systeminfo", "net user /domain", "net group /domain" ]
+        },
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "reg query", "netstat -na", "tasklist", "sc query" ]
+        },
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "Invoke-WebRequest", "plink.exe" ]
+        },
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "plink.exe" ],
+          "command_line_contains": [ "-R", "-ssh" ]
+        },
+        {
+          "type": "PROCESS_CREATE",
+          "object_contains": [ "\\Desktop\\b.exe" ]
+        },
+        {
+          "type": "PROCESS_CREATE",
+          "process_names": [ "curl.exe" ],
+          "command_line_contains": [ "-F", "http://192.168.1.138:8888/file/upload" ]
+        },
+        {
+          "type": "PROCESS_CREATE",
+          "command_line_contains": [ "attrib", "+h", "exfil.txt" ]
+        }
+      ],
+      "message": "INCIDENT MAJEUR — Chaîne d'attaque OilRig/APT34 complète détectée en 4 minutes : reconnaissance → tunnel SSH → dump credentials → exfiltration → nettoyage. Toutes les phases d'une attaque APT avancée sont confirmées.",
+      "questions": [
+        {
+          "question": "Pourquoi cette alerte est très grave ?",
+          "answer": "Elle indique une attaque complète en plusieurs étapes."
+        },
+        {
+          "question": "Qu’est-ce que cela signifie ?",
+          "answer": "Un attaquant a exploré, accédé, volé des données et effacé ses traces."
+        },
+        {
+          "question": "Que faire immédiatement ?",
+          "answer": "Isoler la machine et déclencher la procédure d’incident de sécurité."
+        }
+      ],
+      "recommendations": [
+        "DÉCLENCHER LE PLAN DE RÉPONSE AUX INCIDENTS IMMÉDIATEMENT.",
+        "Isoler la machine et tout le segment réseau concerné.",
+        "Tuer tous les processus OilRig actifs (plink.exe, curl.exe, cscript.exe).",
+        "Bloquer 192.168.1.138 et tous les IOCs réseau OilRig au niveau périmètre.",
+        "Considérer tous les credentials de la machine comme compromis — réinitialisation totale.",
+        "Préserver les preuves forensiques : image disque, dump mémoire, logs réseau.",
+        "Notifier le CSIRT, la direction, et potentiellement les autorités selon la criticité des données volées.",
+        "Évaluer l'étendue latérale : d'autres machines ont-elles été touchées via le tunnel SSH ?",
+        "Initier une investigation forensique complète et une threat hunt sur l'ensemble du SI."
+      ],
+      "priority_action": "DÉCLENCHER LE PLAN D'INCIDENT IMMÉDIATEMENT — APT34 opération complète confirmée.",
+      "references": [
+        "MITRE ATT&CK G0049 — OilRig / APT34",
+        "MITRE ATT&CK T1041 — Exfiltration Over C2 Channel",
+        "MITRE ATT&CK T1572 — Protocol Tunneling",
+        "MITRE ATT&CK T1555.004 — Windows Credential Manager",
+        "CISA Advisory AA21-291A — Iranian APT Groups"
+      ]
+    },
+      "R001": {
+        "rule_id": "R001",
+        "rule_name": "PowerShell Encoded Command",
+        "severity": 8,
+        "message": "PowerShell a été lancé avec une commande encodée (-enc). Ce comportement est typique des malwares qui cherchent à cacher leur code.",
+        "questions": [
+          {
+            "question": "C’est quoi PowerShell ?",
+            "answer": "Un outil Windows pour exécuter des commandes avancées."
+          },
+          {
+            "question": "Pourquoi la commande est cachée ?",
+            "answer": "Pour masquer une action potentiellement malveillante."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Analyser la commande avant toute action."
+          }
+        ],
+        "recommendations": [
+          "Décoder la commande Base64 pour analyser son contenu réel avant toute action.",
+          "Vérifier le processus parent : s'il s'agit d'un navigateur ou d'un document Office, l'infection est probable.",
+          "Consulter l'historique PowerShell de la machine (logs ScriptBlock) pour reconstituer la chaîne d'exécution.",
+          "Si le contenu décodé est malveillant, tuer le processus immédiatement et isoler la machine.",
+          "Chercher d'autres instances PowerShell actives sur le même hôte."
+        ],
+        "priority_action": "Décoder et analyser la commande avant de bloquer.",
+        "references": [ "MITRE ATT&CK T1059.001 — PowerShell", "MITRE ATT&CK T1027 — Obfuscated Files" ]
+      },
+
+      "R002": {
+        "rule_id": "R002",
+        "rule_name": "CMD lancé par un processus suspect",
+        "severity": 6,
+        "message": "cmd.exe a été exécuté par chrome.exe. Un navigateur ne devrait jamais lancer un terminal — cela indique une exploitation possible (drive-by download, injection).",
+        "questions": [
+          {
+            "question": "Pourquoi Chrome lance cmd ?",
+            "answer": "Ce n’est pas normal et peut indiquer une attaque."
+          },
+          {
+            "question": "Est-ce dangereux ?",
+            "answer": "Oui, cela peut être une exploitation web."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Vérifier les actions exécutées."
+          }
+        ],
+        "recommendations": [
+          "Vérifier l'URL visitée juste avant l'événement dans les logs du navigateur.",
+          "Examiner les arguments passés à cmd.exe pour identifier les commandes exécutées.",
+          "Rechercher des fichiers téléchargés récemment dans les dossiers Téléchargements et Temp.",
+          "Vérifier si cmd.exe a lui-même lancé d'autres processus (powershell, wscript, mshta).",
+          "Si la chaîne de processus est anormale, isoler la machine et ouvrir un ticket d'incident."
+        ],
+        "priority_action": "Analyser la chaîne de processus (parent → enfant) complète.",
+        "references": [ "MITRE ATT&CK T1203 — Exploitation for Client Execution" ]
+      },
+
+      "R003": {
+        "rule_id": "R003",
+        "rule_name": "Connexion réseau vers IP publique",
+        "severity": 2,
+        "message": "Une connexion vers une IP publique a été établie. Peut être légitime (mise à jour, cloud) ou indiquer une communication C2.",
+        "questions": [
+          {
+            "question": "C’est normal ?",
+            "answer": "Oui dans certains cas (web, cloud)."
+          },
+          {
+            "question": "Pourquoi c’est suspect ?",
+            "answer": "Cela peut être une communication avec un attaquant."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Vérifier l’IP et le programme."
+          }
+        ],
+        "recommendations": [
+          "Vérifier la réputation de l'IP dans une base de threat intelligence (VirusTotal, Shodan, AbuseIPDB).",
+          "Identifier le processus qui a initié la connexion et évaluer s'il est légitime.",
+          "Analyser le volume et la fréquence des connexions : un beacon C2 est souvent périodique.",
+          "Comparer l'IP avec la liste blanche des services cloud autorisés de l'entreprise.",
+          "En cas de doute, capturer le trafic réseau pour analyse approfondie."
+        ],
+        "priority_action": "Vérifier la réputation de l'IP avant toute décision.",
+        "references": [ "MITRE ATT&CK T1071 — Application Layer Protocol" ]
+      },
+
+      "R100": {
+        "rule_id": "R100",
+        "rule_name": "Processus malveillant connu (Mimikatz)",
+        "severity": 10,
+        "message": "Mimikatz détecté. Cet outil extrait les mots de passe, hachages NTLM et tickets Kerberos directement depuis la mémoire. Tous les comptes sur cette machine sont à considérer compromis.",
+        "questions": [
+          {
+            "question": "C’est quoi Mimikatz ?",
+            "answer": "Un outil qui vole les mots de passe."
+          },
+          {
+            "question": "C’est grave ?",
+            "answer": "Oui, tous les comptes peuvent être compromis."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Changer tous les mots de passe."
+          }
+        ],
+        "recommendations": [
+          "Isoler immédiatement la machine du réseau pour stopper toute exfiltration de credentials.",
+          "Identifier tous les comptes (surtout privilégiés) connectés à la machine au moment de l'exécution.",
+          "Forcer la réinitialisation des mots de passe de tous les comptes ayant eu une session active.",
+          "Vérifier si des tickets Kerberos (TGT/TGS) ont été volés — envisager un reset du compte KRBTGT.",
+          "Effectuer un dump mémoire forensique avant d'éteindre la machine.",
+          "Escalader immédiatement au CSIRT : Mimikatz indique une compromission avancée."
+        ],
+        "priority_action": "Isoler la machine et réinitialiser tous les credentials immédiatement.",
+        "references": [ "MITRE ATT&CK T1003 — OS Credential Dumping" ]
+      },
+
+      "R101": {
+        "rule_id": "R101",
+        "rule_name": "Processus malveillant connu (Cobalt Strike)",
+        "severity": 10,
+        "message": "Cobalt Strike détecté. L'attaquant dispose probablement d'un accès C2 actif sur cette machine. C'est un framework utilisé dans la quasi-totalité des attaques ransomware avancées.",
+        "questions": [
+          {
+            "question": "C’est quoi Cobalt Strike ?",
+            "answer": "Un outil utilisé par des hackers."
+          },
+          {
+            "question": "Pourquoi c’est critique ?",
+            "answer": "L’attaquant peut contrôler la machine."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Isoler immédiatement."
+          }
+        ],
+        "recommendations": [
+          "Isoler la machine immédiatement — l'attaquant est probablement en train d'opérer en temps réel.",
+          "Capturer le trafic réseau actif pour identifier le serveur C2 et ses IOCs.",
+          "Effectuer un dump mémoire pour récupérer le beacon et analyser sa configuration (clé, C2, sleep).",
+          "Rechercher des mouvements latéraux récents depuis cette machine (SMB, WMI, PSExec).",
+          "Vérifier si d'autres machines du réseau communiquent avec le même C2.",
+          "Escalader au CSIRT — ceci est le signe d'une APT ou d'un groupe ransomware organisé."
+        ],
+        "priority_action": "Isolation immédiate et capture mémoire avant extinction.",
+        "references": [ "MITRE ATT&CK T1219 — Remote Access Software", "MITRE ATT&CK TA0011 — Command and Control" ]
+      },
+
+      "R102": {
+        "rule_id": "R102",
+        "rule_name": "Processus malveillant connu (Ransomware)",
+        "severity": 8,
+        "message": "Un processus ransomware connu a été détecté. Chaque seconde compte — des fichiers sont peut-être en cours de chiffrement.",
+        "questions": [
+          {
+            "question": "Pourquoi mes fichiers changent ?",
+            "answer": "Ils sont chiffrés."
+          },
+          {
+            "question": "C’est grave ?",
+            "answer": "Oui, perte de données possible."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Déconnecter le réseau."
+          }
+        ],
+        "recommendations": [
+          "Isoler la machine du réseau EN PRIORITÉ pour empêcher la propagation aux partages réseau.",
+          "Vérifier immédiatement si des fichiers ont déjà été renommés ou chiffrés (extensions inconnues).",
+          "Identifier tous les partages réseau montés sur cette machine et alerter les propriétaires.",
+          "Ne pas redémarrer la machine — cela peut déclencher le chiffrement du MBR sur certains variants.",
+          "Conserver une image disque avant toute tentative de récupération.",
+          "Contacter la cellule de crise et vérifier la disponibilité des sauvegardes hors-ligne."
+        ],
+        "priority_action": "Isoler du réseau immédiatement, ne pas redémarrer.",
+        "references": [ "MITRE ATT&CK T1486 — Data Encrypted for Impact" ]
+      },
+
+      "R103": {
+        "rule_id": "R103",
+        "rule_name": "Processus de hacktool connu",
+        "severity": 3,
+        "message": "Un outil de pentest ou de hacking a été détecté. Peut être légitime (équipe sécurité) ou indiquer une activité malveillante post-compromission.",
+        "questions": [
+          {
+            "question": "C’est quoi un hacktool ?",
+            "answer": "C’est un outil utilisé pour tester ou attaquer un système informatique."
+          },
+          {
+            "question": "Est-ce que c’est forcément dangereux ?",
+            "answer": "Non, cela peut être légitime si utilisé par l’équipe sécurité."
+          },
+          {
+            "question": "Que dois-je faire ?",
+            "answer": "Vérifier si l’utilisation de cet outil est autorisée."
+          }
+        ],
+        "recommendations": [
+          "Vérifier auprès de l'équipe sécurité si un pentest ou un audit est en cours sur cette machine.",
+          "Contrôler l'identité de l'utilisateur ayant lancé l'outil — appartient-il à l'équipe sécurité ?",
+          "Examiner les arguments utilisés pour évaluer l'intention (scan réseau, extraction de credentials, etc.).",
+          "Si non autorisé, considérer que la machine est post-compromise et traiter comme un incident.",
+          "Vérifier les logs d'authentification pour détecter une escalade de privilèges récente."
+        ],
+        "priority_action": "Confirmer si pentest autorisé avant toute action.",
+        "references": [ "MITRE ATT&CK T1588.002 — Tool" ]
+      },
+
+      "R104": {
+        "rule_id": "R104",
+        "rule_name": "Processus suspect dans Temp",
+        "severity": 3,
+        "message": "Un exécutable a été lancé depuis un dossier temporaire. Les malwares utilisent systématiquement ces emplacements pour contourner les restrictions d'exécution.",
+        "questions": [
+          {
+            "question": "Pourquoi un programme est lancé depuis Temp ?",
+            "answer": "Les dossiers temporaires sont souvent utilisés par des malwares pour se cacher."
+          },
+          {
+            "question": "Est-ce toujours dangereux ?",
+            "answer": "Pas toujours, mais c’est un comportement très suspect."
+          },
+          {
+            "question": "Que dois-je faire ?",
+            "answer": "Vérifier l’origine du fichier et analyser son contenu."
+          }
+        ],
+        "recommendations": [
+          "Vérifier la signature numérique du fichier — un fichier légitime est généralement signé.",
+          "Analyser l'origine du fichier : qui l'a créé et depuis quel processus parent ?",
+          "Soumettre le hash du fichier à VirusTotal pour vérification rapide.",
+          "Examiner si le fichier a créé d'autres fichiers ou modifié le registre.",
+          "Appliquer une politique de blocage d'exécution depuis %TEMP% si ce n'est pas déjà fait."
+        ],
+        "priority_action": "Vérifier la signature et soumettre le hash à VirusTotal.",
+        "references": [ "MITRE ATT&CK T1204 — User Execution" ]
+      },
+
+      "R105": {
+        "rule_id": "R105",
+        "rule_name": "Processus avec nom masqué",
+        "severity": 4,
+        "message": "Un processus imite le nom d'un processus Windows légitime. Technique d'évasion classique pour passer inaperçu dans les listes de processus.",
+        "questions": [
+          {
+            "question": "Pourquoi un processus imite un autre ?",
+            "answer": "Pour se faire passer pour un programme légitime et éviter d’être détecté."
+          },
+          {
+            "question": "Comment savoir s’il est faux ?",
+            "answer": "En vérifiant son emplacement et sa signature numérique."
+          },
+          {
+            "question": "Que dois-je faire ?",
+            "answer": "Contrôler le fichier et le traiter comme suspect si quelque chose ne correspond pas."
+          }
+        ],
+        "recommendations": [
+          "Vérifier le chemin complet du processus — un vrai svchost.exe est dans C:\\Windows\\System32\\.",
+          "Contrôler la signature numérique : les vrais processus système sont signés par Microsoft.",
+          "Comparer le hash du fichier avec la base de référence des binaires Windows (WinMD5).",
+          "Examiner le processus parent — un svchost.exe légitime est enfant de services.exe.",
+          "Si le chemin ou la signature ne correspondent pas, traiter comme un malware actif."
+        ],
+        "priority_action": "Vérifier chemin + signature avant tout — deux critères suffisent.",
+        "references": [ "MITRE ATT&CK T1036 — Masquerading" ]
+      },
+
+      "MAL001": {
+        "rule_id": "MAL001",
+        "rule_name": "Malware: Emotet",
+        "severity": 10,
+        "message": "Emotet détecté. Ce banking trojan se propage par email (spam malveillant) et télécharge des charges secondaires comme TrickBot ou Ryuk. Il est connu pour sa propagation latérale agressive.",
+        "questions": [
+          {
+            "question": "C’est quoi Emotet ?",
+            "answer": "Un virus qui se propage par email et infecte d'autres machines."
+          },
+          {
+            "question": "Pourquoi c’est dangereux ?",
+            "answer": "Il peut installer d'autres malwares et se propager rapidement."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Isoler la machine immédiatement et analyser le réseau."
+          }
+        ],
+        "recommendations": [
+          "Isoler immédiatement la machine — Emotet se propage activement sur le réseau local.",
+          "Rechercher des emails suspects envoyés depuis cette machine vers d'autres collègues.",
+          "Scanner tout le segment réseau pour détecter d'autres machines potentiellement infectées.",
+          "Vérifier les clés de registre Run et les tâches planifiées pour identifier la persistance.",
+          "Bloquer les IOCs Emotet connus (IPs C2, domaines) au niveau du pare-feu.",
+          "Après nettoyage, surveiller les 48h suivantes pour détecter une réinfection."
+        ],
+        "priority_action": "Isolation réseau immédiate + scan du segment local.",
+        "references": [ "MITRE ATT&CK S0367 — Emotet" ]
+      },
+
+      "MAL002": {
+        "rule_id": "MAL002",
+        "rule_name": "Malware: TrickBot",
+        "severity": 10,
+        "message": "TrickBot détecté. Ce trojan vole des credentials bancaires et prépare souvent le terrain pour un ransomware (Ryuk, Conti). La présence de TrickBot indique une compromission avancée.",
+        "questions": [
+          {
+            "question": "C’est quoi TrickBot ?",
+            "answer": "Un malware qui vole des mots de passe et prépare d'autres attaques."
+          },
+          {
+            "question": "Pourquoi c’est critique ?",
+            "answer": "Il peut mener à un ransomware."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Isoler la machine et changer les mots de passe."
+          }
+        ],
+        "recommendations": [
+          "Isoler la machine et bloquer toutes les communications réseau sortantes.",
+          "Rechercher des modules TrickBot actifs (injectDll, networkDll, pwgrab) dans les processus.",
+          "Réinitialiser en priorité les mots de passe des comptes bancaires et financiers utilisés.",
+          "Vérifier si TrickBot a tenté de se propager via SMB ou des partages réseau.",
+          "Considérer que TrickBot est souvent le précurseur d'un ransomware : renforcer la surveillance.",
+          "Escalader au CSIRT et vérifier l'état des sauvegardes hors-ligne immédiatement."
+        ],
+        "priority_action": "Isolation + réinitialisation credentials financiers en urgence.",
+        "references": [ "MITRE ATT&CK S0266 — TrickBot" ]
+      },
+
+      "MAL003": {
+        "rule_id": "MAL003",
+        "rule_name": "Malware: QakBot/QBot",
+        "severity": 10,
+        "message": "QakBot détecté. Ce trojan s'injecte dans des processus légitimes (explorer.exe) pour voler des identifiants et des données de session navigateur.",
+        "questions": [
+          {
+            "question": "C’est quoi QakBot ?",
+            "answer": "Un malware qui vole les données des navigateurs."
+          },
+          {
+            "question": "Pourquoi c’est dangereux ?",
+            "answer": "Il se cache dans des programmes légitimes."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Changer les mots de passe et isoler la machine."
+          }
+        ],
+        "recommendations": [
+          "Vérifier si QakBot a injecté du code dans explorer.exe ou d'autres processus système.",
+          "Analyser le trafic réseau pour identifier les serveurs C2 et leurs IOCs.",
+          "Réinitialiser les mots de passe et invalider les cookies de session de tous les navigateurs.",
+          "Chercher des emails de phishing comme vecteur initial dans la boîte mail de l'utilisateur.",
+          "Appliquer les IOCs QakBot connus sur le pare-feu et le proxy web.",
+          "Isoler la machine et effectuer une réinstallation complète du système."
+        ],
+        "priority_action": "Vérifier l'injection dans explorer.exe et bloquer les C2.",
+        "references": [ "MITRE ATT&CK S0650 — QakBot" ]
+      },
+
+      "MAL004": {
+        "rule_id": "MAL004",
+        "rule_name": "Malware: Agent Tesla",
+        "severity": 9,
+        "message": "Agent Tesla détecté. Ce RAT/keylogger enregistre toutes les frappes clavier et exfiltre les mots de passe par email (SMTP) ou FTP. Les données ont peut-être déjà été envoyées.",
+        "questions": [
+          {
+            "question": "C’est quoi Agent Tesla ?",
+            "answer": "Un virus qui enregistre tout ce que vous tapez."
+          },
+          {
+            "question": "C’est grave ?",
+            "answer": "Oui, tous les mots de passe peuvent être volés."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Changer tous les mots de passe immédiatement."
+          }
+        ],
+        "recommendations": [
+          "Bloquer immédiatement les connexions SMTP et FTP sortantes depuis cette machine.",
+          "Considérer que tous les mots de passe saisis sur cette machine sont compromis — les réinitialiser.",
+          "Vérifier les logs SMTP pour détecter des emails sortants non autorisés.",
+          "Rechercher le vecteur d'infection (pièce jointe email, fichier téléchargé).",
+          "Notifier l'utilisateur que ses credentials personnels et professionnels sont à risque.",
+          "Vérifier si des données confidentielles ont été saisies récemment sur la machine."
+        ],
+        "priority_action": "Bloquer SMTP/FTP sortant et réinitialiser tous les mots de passe.",
+        "references": [ "MITRE ATT&CK S0331 — Agent Tesla" ]
+      },
+
+      "MAL005": {
+        "rule_id": "MAL005",
+        "rule_name": "Malware: LokiBot",
+        "severity": 9,
+        "message": "LokiBot détecté. Cet info-stealer cible les mots de passe de navigateurs, clients FTP, clients email et plus de 100 applications. L'exfiltration se fait via HTTP.",
+        "recommendations": [
+          "Analyser le trafic HTTP sortant pour identifier les données exfiltrées et le serveur C2.",
+          "Réinitialiser tous les mots de passe sauvegardés dans les navigateurs installés.",
+          "Changer les mots de passe des clients FTP et email configurés sur la machine.",
+          "Vérifier si des fichiers de configuration d'applications ont été accédés ou copiés.",
+          "Soumettre les IOCs (hash, C2) aux équipes réseau pour blocage immédiat.",
+          "Auditer les accès récents aux systèmes auxquels l'utilisateur avait accès."
+        ],
+        "priority_action": "Réinitialiser tous les credentials applicatifs sauvegardés.",
+        "references": [ "MITRE ATT&CK S0447 — LokiBot" ],
+        "questions": [
+          {
+            "question": "C’est quoi LokiBot ?",
+            "answer": "Un malware qui vole les mots de passe et données des applications."
+          },
+          {
+            "question": "Pourquoi c’est dangereux ?",
+            "answer": "Il peut accéder à beaucoup de comptes différents."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Changer tous les mots de passe des applications."
+          }
+        ]
+      },
+
+      "MAL006": {
+        "rule_id": "MAL006",
+        "rule_name": "Malware: FormBook",
+        "severity": 9,
+        "message": "FormBook détecté. Ce malware intercepte les données de formulaires web (man-in-the-browser), enregistre les frappes et peut télécharger d'autres payloads.",
+        "recommendations": [
+          "Identifier le vecteur initial : vérifier les emails et pièces jointes récents de l'utilisateur.",
+          "Analyser les processus injectés par FormBook (souvent explorer.exe ou cmd.exe).",
+          "Bloquer les connexions vers les panneaux de commande FormBook connus.",
+          "Réinitialiser les credentials de tous les sites web visités depuis cette machine.",
+          "Vérifier si FormBook a téléchargé des payloads supplémentaires (dossier Temp).",
+          "Sensibiliser l'utilisateur aux emails de phishing comme source probable d'infection."
+        ],
+        "priority_action": "Identifier le vecteur initial et bloquer les C2 connus.",
+        "references": [ "MITRE ATT&CK S0396 — FormBook" ],
+        "questions": [
+          {
+            "question": "C’est quoi FormBook ?",
+            "answer": "Un malware qui vole les données saisies sur les sites web."
+          },
+          {
+            "question": "Pourquoi c’est dangereux ?",
+            "answer": "Il peut intercepter des mots de passe et informations sensibles."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Changer les mots de passe et analyser la machine."
+          }
+        ]
+      },
+
+      "MAL007": {
+        "rule_id": "MAL007",
+        "rule_name": "Malware: RedLine Stealer",
+        "severity": 9,
+        "message": "RedLine Stealer détecté. Ce malware cible les mots de passe, cookies de session, wallets crypto et données de remplissage automatique. Les données sont probablement déjà exfiltrées.",
+        "recommendations": [
+          "Réinitialiser immédiatement les mots de passe de tous les comptes accessibles depuis cette machine.",
+          "Invalider toutes les sessions actives (tokens, cookies) des services web utilisés.",
+          "Si des wallets crypto étaient présents, considérer les fonds comme potentiellement compromis.",
+          "Vérifier le trafic réseau sortant pour identifier les données envoyées et la destination.",
+          "Signaler l'incident aux services concernés (banques, plateformes) si des données sensibles sont impliquées.",
+          "Réinitialiser les clés API et tokens d'authentification éventuellement stockés sur la machine."
+        ],
+        "priority_action": "Invalider toutes les sessions actives et réinitialiser les credentials.",
+        "references": [ "MITRE ATT&CK S1073 — RedLine Stealer" ],
+        "questions": [
+          {
+            "question": "C’est quoi RedLine ?",
+            "answer": "Un malware qui vole des mots de passe et des données sensibles."
+          },
+          {
+            "question": "C’est grave ?",
+            "answer": "Oui, les données sont souvent déjà volées."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Changer tous les mots de passe et fermer les sessions."
+          }
+        ]
+      },
+
+      "MAL008": {
+        "rule_id": "MAL008",
+        "rule_name": "Malware: Raccoon Stealer",
+        "severity": 9,
+        "message": "Raccoon Stealer détecté. Ce stealer-as-a-service collecte mots de passe, données de cartes bancaires, cookies et crypto depuis la plupart des navigateurs et portefeuilles.",
+        "recommendations": [
+          "Réinitialiser tous les mots de passe sauvegardés dans les navigateurs (Chrome, Firefox, Edge).",
+          "Si des données de cartes bancaires étaient enregistrées, contacter la banque immédiatement.",
+          "Invalider tous les cookies de session pour empêcher le vol de session (session hijacking).",
+          "Vérifier les wallets crypto présents sur la machine — transférer les fonds sur un nouveau wallet sain.",
+          "Analyser le trafic réseau pour identifier les données déjà envoyées au C2.",
+          "Vérifier si la machine est partagée entre plusieurs utilisateurs — élargir les réinitialisations."
+        ],
+        "priority_action": "Contacter la banque si données bancaires présentes, invalider toutes les sessions.",
+        "references": [ "MITRE ATT&CK S1133 — Raccoon Stealer" ],
+        "questions": [
+          {
+            "question": "C’est quoi Raccoon Stealer ?",
+            "answer": "Un malware qui vole des mots de passe et données bancaires."
+          },
+          {
+            "question": "Pourquoi c’est critique ?",
+            "answer": "Il peut voler des informations financières."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Contacter la banque et changer les mots de passe."
+          }
+        ]
+      },
+
+      "MAL009": {
+        "rule_id": "MAL009",
+        "rule_name": "Malware: Vidar Stealer",
+        "severity": 9,
+        "message": "Vidar Stealer détecté. Ce malware utilise souvent Telegram ou des plateformes légitimes comme canal C2, ce qui complique le blocage réseau. Il vole credentials, documents et historique.",
+        "recommendations": [
+          "Vérifier les connexions vers Telegram, Steam, ou des CDN inhabituels (canaux C2 Vidar courants).",
+          "Analyser les fichiers récemment accédés pour identifier des documents potentiellement exfiltrés.",
+          "Réinitialiser les mots de passe et invalider les sessions de tous les services utilisés.",
+          "Bloquer les connexions vers les IPs et domaines associés à Vidar dans la threat intelligence.",
+          "Vérifier si des documents Office ou PDF sensibles étaient ouverts récemment.",
+          "Auditer les droits d'accès aux partages réseau auxquels l'utilisateur avait accès."
+        ],
+        "priority_action": "Chercher des connexions vers Telegram/Steam comme C2 atypique.",
+        "references": [ "MITRE ATT&CK S0476 — Vidar" ],
+        "questions": [
+          {
+            "question": "C’est quoi Vidar ?",
+            "answer": "Un malware qui vole des données et les envoie à distance."
+          },
+          {
+            "question": "Pourquoi c’est difficile à bloquer ?",
+            "answer": "Il utilise des services légitimes comme Telegram."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Vérifier les connexions et changer les mots de passe."
+          }
+        ]
+      },
+
+      "MAL010": {
+        "rule_id": "MAL010",
+        "rule_name": "Malware: NanoCore RAT",
+        "severity": 8,
+        "message": "NanoCore RAT détecté. Ce RAT permet un contrôle total de la machine : bureau distant, keylogger, accès fichiers, activation caméra et microphone.",
+        "recommendations": [
+          "Vérifier si une connexion distante active est établie — l'attaquant est peut-être en session.",
+          "Couper la connexion réseau immédiatement pour interrompre le contrôle à distance.",
+          "Vérifier les journaux de la webcam et du microphone pour détecter une activation non autorisée.",
+          "Rechercher la méthode de persistance utilisée (registre, tâche planifiée, dossier de démarrage).",
+          "Analyser les fichiers récemment copiés ou exfiltrés depuis la machine.",
+          "Réinitialiser les credentials et mots de passe saisis depuis l'infection probable."
+        ],
+        "priority_action": "Isoler la machine — l'attaquant est probablement actif en temps réel.",
+        "references": [ "MITRE ATT&CK S0336 — NanoCore" ],
+        "questions": [
+          {
+            "question": "C’est quoi NanoCore ?",
+            "answer": "Un malware qui permet de contrôler totalement l’ordinateur."
+          },
+          {
+            "question": "C’est dangereux ?",
+            "answer": "Oui, l’attaquant peut voir et contrôler tout."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Déconnecter la machine immédiatement."
+          }
+        ]
+      },
+      "MAL011": {
+        "rule_id": "MAL011",
+        "rule_name": "Malware: AsyncRAT",
+        "severity": 8,
+        "message": "AsyncRAT détecté. Ce RAT open-source est activement maintenu et utilisé dans des campagnes ciblées. Il offre keylogging, captures d'écran et téléchargement de fichiers.",
+        "recommendations": [
+          "Identifier le port et l'IP du serveur C2 utilisé par AsyncRAT pour le blocage réseau.",
+          "Vérifier si une persistance est présente dans le registre (HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run).",
+          "Analyser les logs réseau pour mesurer la durée d'accès non autorisé à la machine.",
+          "Examiner les captures d'écran et données potentiellement collectées (dossier Temp).",
+          "Rechercher le vecteur d'infection — AsyncRAT est souvent livré par email ou Discord.",
+          "Supprimer le mécanisme de persistance avant de tuer le processus pour éviter la réinfection."
+        ],
+        "priority_action": "Supprimer la persistance avant de tuer le processus.",
+        "references": [ "MITRE ATT&CK S0622 — AsyncRAT" ],
+        "questions": [
+          {
+            "question": "C’est quoi AsyncRAT ?",
+            "answer": "Un malware qui permet de surveiller et contrôler un ordinateur."
+          },
+          {
+            "question": "Pourquoi c’est dangereux ?",
+            "answer": "Il peut enregistrer les frappes et capturer des données."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Supprimer la persistance et isoler la machine."
+          }
+        ]
+      },
+
+      "MAL012": {
+        "rule_id": "MAL012",
+        "rule_name": "Malware: njRAT",
+        "severity": 8,
+        "message": "njRAT (Bladabindi) détecté. Ce RAT est très répandu dans les attaques ciblant la région MENA. Il offre un contrôle complet incluant keylogging, vol de fichiers et accès caméra.",
+        "recommendations": [
+          "Isoler la machine et identifier le serveur C2 (souvent un DNS dynamique, ex: no-ip.com).",
+          "Bloquer les connexions vers les services DNS dynamiques non autorisés au niveau réseau.",
+          "Vérifier les partages réseau accessibles depuis la machine pour évaluer l'étendue du risque.",
+          "Rechercher des clés de registre ajoutées dans HKCU\\Software pour la persistance.",
+          "Analyser les fichiers récemment modifiés ou créés par le processus njRAT.",
+          "Vérifier si d'autres postes du réseau communiquent avec le même C2 — infection latérale possible."
+        ],
+        "priority_action": "Bloquer les DNS dynamiques et identifier le C2.",
+        "references": [ "MITRE ATT&CK S0385 — njRAT" ],
+        "questions": [
+          {
+            "question": "C’est quoi njRAT ?",
+            "answer": "Un malware qui donne un contrôle total à un attaquant."
+          },
+          {
+            "question": "Pourquoi c’est dangereux ?",
+            "answer": "Il peut voler des fichiers et accéder à la caméra."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Isoler la machine et bloquer les connexions."
+          }
+        ]
+      },
+
+      "MAL013": {
+        "rule_id": "MAL013",
+        "rule_name": "Malware: DarkComet RAT",
+        "severity": 8,
+        "message": "DarkComet RAT détecté. Cet ancien RAT reste très utilisé dans des attaques ciblées. Il permet un accès bureau complet, keylogging et activation de la webcam.",
+        "recommendations": [
+          "Vérifier si une session bureau distant est active via DarkComet — interrompre immédiatement.",
+          "Identifier le port C2 utilisé (souvent 1604) et bloquer les connexions sortantes correspondantes.",
+          "Rechercher la clé de registre de persistance (HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run).",
+          "Vérifier l'activité webcam et microphone dans les logs système.",
+          "Analyser les logs réseau pour déterminer depuis combien de temps l'accès non autorisé dure.",
+          "Après nettoyage, changer tous les mots de passe saisis sur la machine compromise."
+        ],
+        "priority_action": "Couper la connexion réseau pour interrompre la session distante.",
+        "references": [ "MITRE ATT&CK S0021 — DarkComet" ],
+        "questions": [
+          {
+            "question": "C’est quoi DarkComet ?",
+            "answer": "Un malware qui permet de contrôler l’ordinateur à distance."
+          },
+          {
+            "question": "Pourquoi c’est risqué ?",
+            "answer": "L’attaquant peut voir et utiliser ton ordinateur."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Couper la connexion réseau immédiatement."
+          }
+        ]
+      },
+
+      "MAL014": {
+        "rule_id": "MAL014",
+        "rule_name": "Malware: Dridex",
+        "severity": 10,
+        "message": "Dridex détecté. Ce banking trojan sophistiqué du groupe Evil Corp intercepte les sessions bancaires en temps réel (webinject). Il précède souvent le ransomware BitPaymer ou WastedLocker.",
+        "recommendations": [
+          "Isoler immédiatement — Dridex est souvent opéré manuellement par un attaquant en temps réel.",
+          "Alerter les équipes bancaires si des connexions à des sites financiers ont eu lieu récemment.",
+          "Analyser les processus injectés par Dridex — il s'injecte souvent dans svchost.exe ou explorer.exe.",
+          "Capturer le trafic réseau chiffré pour analyse forensique (Dridex utilise des protocoles propriétaires).",
+          "Vérifier si d'autres machines du réseau sont touchées — Dridex se propage par partage de fichiers.",
+          "Escalader au CSIRT — la présence de Dridex indique une compromission organisée (Evil Corp)."
+        ],
+        "priority_action": "Isolation immédiate et escalade CSIRT — groupe APT impliqué.",
+        "references": [ "MITRE ATT&CK S0384 — Dridex" ],
+        "questions": [
+          {
+            "question": "C’est quoi Dridex ?",
+            "answer": "Un malware qui vole des données bancaires."
+          },
+          {
+            "question": "Pourquoi c’est critique ?",
+            "answer": "Il peut permettre des fraudes financières."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Isoler la machine et alerter la sécurité."
+          }
+        ]
+      },
+
+      "MAL015": {
+        "rule_id": "MAL015",
+        "rule_name": "Malware: Ursnif/Gozi",
+        "severity": 10,
+        "message": "Ursnif/Gozi détecté. Ce trojan intercepte les communications HTTPS via injection dans le navigateur. Il opère depuis plus de 15 ans et dispose de nombreuses variantes actives.",
+        "recommendations": [
+          "Vérifier si Ursnif a installé un certificat racine pour intercepter le trafic HTTPS.",
+          "Réinitialiser les credentials de toutes les banques et services financiers utilisés.",
+          "Analyser les clés de registre pour identifier la variante Ursnif (ISFB, RM3, LDR4).",
+          "Bloquer les domaines C2 associés à Ursnif via les listes de threat intelligence à jour.",
+          "Vérifier les tâches planifiées et le registre pour identifier les mécanismes de persistance.",
+          "Effectuer un scan de l'ensemble du réseau — Ursnif peut se propager via des macros Office partagées."
+        ],
+        "priority_action": "Vérifier les certificats racines installés et bloquer le C2.",
+        "references": [ "MITRE ATT&CK S0386 — Ursnif" ],
+        "questions": [
+          {
+            "question": "C’est quoi Ursnif ?",
+            "answer": "Un malware qui intercepte les communications web."
+          },
+          {
+            "question": "Pourquoi c’est dangereux ?",
+            "answer": "Il peut espionner les connexions sécurisées."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Changer les mots de passe et vérifier les certificats."
+          }
+        ]
+      },
+      "MAL016": {
+        "rule_id": "MAL016",
+        "rule_name": "Malware: IcedID",
+        "severity": 10,
+        "message": "IcedID (BokBot) détecté. Ce trojan bancaire sert fréquemment de dropper pour Cobalt Strike et des ransomwares (Conti, Sodinokibi). Sa présence indique une attaque en plusieurs phases.",
+        "recommendations": [
+          "Traiter IcedID comme le début d'une chaîne d'attaque — un ransomware peut suivre sous 24-72h.",
+          "Isoler la machine et scanner le réseau pour des activités Cobalt Strike associées.",
+          "Vérifier les emails de phishing reçus comme vecteur initial — prévenir les autres utilisateurs.",
+          "Rechercher des connexions vers des domaines frauduleux (IcedID utilise des DGA).",
+          "Sauvegarder les données critiques hors-ligne en urgence par précaution anti-ransomware.",
+          "Escalader immédiatement au CSIRT — la fenêtre d'action avant un ransomware est courte."
+        ],
+        "priority_action": "Escalade CSIRT immédiate — ransomware probable dans les 24-72h.",
+        "references": [ "MITRE ATT&CK S0483 — IcedID" ],
+        "questions": [
+          {
+            "question": "C’est quoi IcedID ?",
+            "answer": "Un malware qui prépare d’autres attaques comme les ransomwares."
+          },
+          {
+            "question": "Pourquoi c’est critique ?",
+            "answer": "Il annonce souvent une attaque plus grave à venir."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Isoler la machine et alerter immédiatement."
+          }
+        ]
+      },
+
+      "MAL017": {
+        "rule_id": "MAL017",
+        "rule_name": "Malware: BazarLoader",
+        "severity": 9,
+        "message": "BazarLoader détecté. Ce loader est lié au groupe TrickBot/Conti et est utilisé comme première étape avant le déploiement de Cobalt Strike ou d'un ransomware.",
+        "recommendations": [
+          "Surveiller immédiatement tout signe d'activité Cobalt Strike sur la machine et le réseau.",
+          "Vérifier les connexions HTTPS vers des domaines récents (BazarLoader utilise des domaines .bazar).",
+          "Analyser les mouvements latéraux tentés depuis cette machine (SMB, WMI, PsExec).",
+          "Vérifier si BazarLoader a téléchargé des payloads additionnels (processus enfants suspects).",
+          "Sauvegarder les données critiques hors-ligne en urgence.",
+          "Escalader au CSIRT — BazarLoader est presque toujours suivi d'une attaque ransomware organisée."
+        ],
+        "priority_action": "Isoler et escalader — ransomware Conti/Ryuk probable.",
+        "references": [ "MITRE ATT&CK S0534 — BazarLoader" ],
+        "questions": [
+          {
+            "question": "C’est quoi BazarLoader ?",
+            "answer": "Un malware qui prépare l’installation d’autres attaques."
+          },
+          {
+            "question": "Pourquoi c’est dangereux ?",
+            "answer": "Il peut mener à un ransomware."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Isoler la machine et surveiller le réseau."
+          }
+        ]
+      },
+
+      "MAL018": {
+        "rule_id": "MAL018",
+        "rule_name": "Malware: SystemBC",
+        "severity": 8,
+        "message": "SystemBC détecté. Ce malware crée un tunnel proxy SOCKS5 chiffré pour masquer les communications C2 d'autres malwares actifs sur la machine ou le réseau.",
+        "recommendations": [
+          "Identifier les autres malwares utilisant SystemBC comme proxy (Cobalt Strike, ransomware).",
+          "Analyser les connexions SOCKS5 sortantes pour identifier les serveurs C2 masqués.",
+          "Traiter la présence de SystemBC comme un indicateur de compromission avancée et organisée.",
+          "Vérifier si d'autres machines du réseau utilisent également ce proxy pour leurs communications.",
+          "Capturer et analyser le trafic réseau chiffré avant d'isoler la machine.",
+          "Escalader au CSIRT — SystemBC est utilisé dans des opérations ransomware coordonnées."
+        ],
+        "priority_action": "Identifier les autres malwares associés — SystemBC n'est jamais seul.",
+        "references": [ "MITRE ATT&CK S0596 — SystemBC" ],
+        "questions": [
+          {
+            "question": "C’est quoi SystemBC ?",
+            "answer": "Un malware qui cache les communications d’autres attaques."
+          },
+          {
+            "question": "Pourquoi c’est suspect ?",
+            "answer": "Il est utilisé avec d’autres malwares."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Chercher les autres infections associées."
+          }
+        ]
+      },
+
+      "MAL019": {
+        "rule_id": "MAL019",
+        "rule_name": "Malware: XMRig (CryptoMiner)",
+        "severity": 7,
+        "message": "XMRig ou un cryptomineur détecté. La machine est utilisée pour miner de la cryptomonnaie (Monero) au profit d'un attaquant, dégradant les performances et augmentant la consommation électrique.",
+        "recommendations": [
+          "Vérifier l'utilisation CPU et GPU — un mineur sature généralement les ressources à plus de 70%.",
+          "Identifier les connexions vers des mining pools (protocole stratum+tcp, port 3333/4444).",
+          "Rechercher comment le mineur s'est installé — exploitation de vulnérabilité, phishing, ou accès non autorisé.",
+          "Vérifier la persistance : un mineur cherchera toujours à redémarrer automatiquement.",
+          "Scanner les autres machines du réseau — les cryptomineurs se propagent souvent via EternalBlue.",
+          "Corriger la vulnérabilité exploitée pour l'installation du mineur avant de nettoyer."
+        ],
+        "priority_action": "Identifier le vecteur d'installation pour corriger la vulnérabilité.",
+        "references": [ "MITRE ATT&CK T1496 — Resource Hijacking" ],
+        "questions": [
+          {
+            "question": "C’est quoi un cryptomineur ?",
+            "answer": "Un programme qui utilise ton PC pour miner de la crypto."
+          },
+          {
+            "question": "Pourquoi c’est un problème ?",
+            "answer": "Il ralentit la machine et consomme des ressources."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Identifier comment il est installé et le supprimer."
+          }
+        ]
+      },
+
+      "MAL020": {
+        "rule_id": "MAL020",
+        "rule_name": "Malware: NetWire RAT",
+        "severity":8,
+        "message": "NetWire RAT détecté. Ce RAT commercial est vendu sur des forums cybercriminels et offre un accès complet incluant keylogging, vol de mots de passe et gestion de fichiers.",
+        "recommendations": [
+          "Vérifier si une connexion C2 active est établie et interrompre le trafic réseau.",
+          "Analyser les fichiers récemment accédés ou copiés depuis la machine.",
+          "Réinitialiser les mots de passe des applications dont les credentials sont sauvegardés localement.",
+          "Rechercher la méthode de persistance (registre, dossier de démarrage, tâche planifiée).",
+          "Identifier le vecteur d'infection — NetWire est souvent distribué via email avec macro Office.",
+          "Vérifier si NetWire a été utilisé pour accéder à des ressources réseau internes sensibles."
+        ],
+        "priority_action": "Bloquer la connexion C2 et réinitialiser les credentials locaux.",
+        "references": [ "MITRE ATT&CK S0198 — NetWire RC" ],
+        "questions": [
+          {
+            "question": "C’est quoi NetWire ?",
+            "answer": "Un malware qui permet de contrôler l’ordinateur à distance."
+          },
+          {
+            "question": "Pourquoi c’est dangereux ?",
+            "answer": "Il peut voler des mots de passe et fichiers."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Bloquer la connexion et sécuriser les comptes."
+          }
+        ]
+      },
+      "PER001": {
+        "rule_id": "PER001",
+        "rule_name": "Persistance via Run Key",
+        "severity": 8,
+        "message": "Une modification des clés Run a été détectée. Un programme s'est enregistré pour démarrer automatiquement. Cela peut être légitime ou indiquer qu'un malware installe sa persistance.",
+        "recommendations": [
+          "Identifier précisément l'exécutable pointé par la nouvelle clé Run et vérifier sa légitimité.",
+          "Contrôler la signature numérique du fichier et son emplacement sur le disque.",
+          "Identifier le processus qui a effectué la modification du registre — c'est lui l'acteur suspect.",
+          "Comparer avec la liste blanche des logiciels autorisés à démarrer automatiquement.",
+          "Si malveillant, supprimer la clé Run ET le fichier associé, puis tuer le processus.",
+          "Vérifier d'autres emplacements de persistance communs (tâches planifiées, services, dossier Startup)."
+        ],
+        "priority_action": "Identifier l'exécutable ciblé — la clé est le symptôme, le fichier est la cause.",
+        "references": [ "MITRE ATT&CK T1547.001 — Registry Run Keys / Startup Folder" ],
+        "questions": [
+          {
+            "question": "C’est quoi une Run Key ?",
+            "answer": "C’est une entrée qui permet à un programme de se lancer automatiquement au démarrage."
+          },
+          {
+            "question": "Pourquoi c’est suspect ?",
+            "answer": "Les malwares utilisent cette technique pour rester actifs après redémarrage."
+          },
+          {
+            "question": "Que dois-je faire ?",
+            "answer": "Vérifier le programme associé et supprimer s’il est malveillant."
+          }
+        ]
+      },
+
+      "EVA001": {
+        "rule_id": "EVA001",
+        "rule_name": "Désactivation de Windows Defender",
+        "severity": 9,
+        "message": "Une tentative de désactivation de Windows Defender a été détectée. Cette action précède presque toujours le déploiement d'un payload malveillant que l'antivirus aurait détecté.",
+        "recommendations": [
+          "Vérifier si Defender a effectivement été désactivé ou si la tentative a été bloquée.",
+          "Identifier le processus responsable de la désactivation — c'est lui la menace principale.",
+          "Si Defender est désactivé, supposer qu'un payload non détecté est présent sur la machine.",
+          "Réactiver Defender via GPO ou en ligne de commande depuis un compte administrateur sain.",
+          "Scanner la machine avec un outil tiers depuis un support externe (pas depuis la machine compromise).",
+          "Traiter cet événement comme précurseur d'une attaque — renforcer la surveillance immédiatement."
+        ],
+        "priority_action": "Identifier ce qui a désactivé Defender — c'est le vrai malware.",
+        "references": [ "MITRE ATT&CK T1562.001 — Impair Defenses: Disable or Modify Tools" ],
+        "questions": [
+          {
+            "question": "Pourquoi désactiver Defender ?",
+            "answer": "Pour empêcher la détection d’un malware."
+          },
+          {
+            "question": "Est-ce grave ?",
+            "answer": "Oui, cela indique souvent une attaque en cours."
+          },
+          {
+            "question": "Que faire ?",
+            "answer": "Réactiver Defender et identifier le programme responsable."
+          }
+        ]
+      }
+
+
+    }
+  }

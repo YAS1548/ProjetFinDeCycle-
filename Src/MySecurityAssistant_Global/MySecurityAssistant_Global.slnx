@@ -1,0 +1,11 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="../Backend_CPP/Backend_Core/Backend_Core.vcxproj" Id="8b48752f-b9cd-46c1-84d0-9c8f04fd473c" />
+  <Project Path="MyEDR/MyEDR.Core/MyEDR.Core.csproj" />
+  <Project Path="MyEDR/MyEDR.Infrastructure/MyEDR.Infrastructure.csproj" />
+  <Project Path="MyEDR/MyEDR.WPF/MyEDR.WPF.csproj" />
+</Solution>

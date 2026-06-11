@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\..\MySecurityAssistant_Global\packages\Microsoft.ML.OnnxRuntime.1.24.4\build\native\Microsoft.ML.OnnxRuntime.props" Condition="Exists('..\..\MySecurityAssistant_Global\packages\Microsoft.ML.OnnxRuntime.1.24.4\build\native\Microsoft.ML.OnnxRuntime.props')" />
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{8b48752f-b9cd-46c1-84d0-9c8f04fd473c}</ProjectGuid>
+    <RootNamespace>BackendCore</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS#define _CRT_SECURE_NO_WARNINGS_DEBUG;_CONSOLE;_SILENCE_CXX17_CODECVT_HEADER_DEPRECATION_WARNING;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>C:\vcpkg\installed\x64-windows\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>wbemuuid.lib;oleaut32.lib;ole32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS#define _CRT_SECURE_NO_WARNINGSNDEBUG;_CONSOLE;_SILENCE_CXX17_CODECVT_HEADER_DEPRECATION_WARNING;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>C:\vcpkg\installed\x64-windows\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="Core\correlation\AsyncProcessor.cpp" />
+    <ClCompile Include="Core\correlation\CorrelationEngine.cpp" />
+    <ClCompile Include="Core\correlation\GraphQuery.cpp" />
+    <ClCompile Include="Core\correlation\GraphStore.cpp" />
+    <ClCompile Include="Core\correlation\Linker.cpp" />
+    <ClCompile Include="Core\correlation\MetricsCalculator.cpp" />
+    <ClCompile Include="Core\correlation\NodeIndex.cpp" />
+    <ClCompile Include="Core\correlation\PatternMatcher.cpp" />
+    <ClCompile Include="Core\correlation\PersistentStore.cpp" />
+    <ClCompile Include="Core\correlation\TemporalWindow.cpp" />
+    <ClCompile Include="Core\EventBus.cpp" />
+    <ClCompile Include="Core\FeatureExtractor.cpp" />
+    <ClCompile Include="Core\FusionEngine\FusionEngine.cpp" />
+    <ClCompile Include="Core\ProcessTracker.cpp" />
+    <ClCompile Include="Core\ResponseEngine\ResponseEngine.cpp" />
+    <ClCompile Include="Core\rule\AsyncRuleProcessor.cpp" />
+    <ClCompile Include="Core\rule\RuleEngine.cpp" />
+    <ClCompile Include="Core\rule\RuleLoader.cpp" />
+    <ClCompile Include="Core\rule\RuleMatcher.cpp" />
+    <ClCompile Include="Intelligence\AsyncMlProcessor.cpp" />
+    <ClCompile Include="Intelligence\OnnxInference.cpp" />
+    <ClCompile Include="Ipc\NamedPipeServer.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="Sensors\EtwMonitor.cpp" />
+    <ClCompile Include="Sensors\SensorManager.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\Shared\SecurityEvent.h" />
+    <ClInclude Include="Core\correlation\AsyncProcessor.h" />
+    <ClInclude Include="Core\correlation\CorrelationEngine.h" />
+    <ClInclude Include="Core\correlation\GraphQuery.h" />
+    <ClInclude Include="Core\correlation\GraphStore.h" />
+    <ClInclude Include="Core\correlation\Linker.h" />
+    <ClInclude Include="Core\correlation\MetricsCalculator.h" />
+    <ClInclude Include="Core\correlation\NodeIndex.h" />
+    <ClInclude Include="Core\correlation\PatternMatcher.h" />
+    <ClInclude Include="Core\correlation\PersistentStore.h" />
+    <ClInclude Include="Core\correlation\TemporalWindow.h" />
+    <ClInclude Include="Core\FusionEngine\FusionEngine.h" />
+    <ClInclude Include="Core\rule\AsyncRuleProcessor.h" />
+    <ClInclude Include="Core\StringUtils.h" />
+    <ClInclude Include="Core\EventBus.h" />
+    <ClInclude Include="Core\EventSummary.h" />
+    <ClInclude Include="Core\FeatureExtractor.h" />
+    <ClInclude Include="Core\Logger.h" />
+    <ClInclude Include="Core\ProcessTracker.h" />
+    <ClInclude Include="Core\ResponseEngine\ResponseEngine.h" />
+    <ClInclude Include="Core\rule\RuleEngine.h" />
+    <ClInclude Include="Core\rule\RuleLoader.h" />
+    <ClInclude Include="Core\rule\RuleMatcher.h" />
+    <ClInclude Include="Intelligence\AsyncMlProcessor.h" />
+    <ClInclude Include="Intelligence\OnnxInference.h" />
+    <ClInclude Include="Intelligence\ThirdParty\onnxruntime-win-x64-1.23.2\include\cpu_provider_factory.h" />
+    <ClInclude Include="Intelligence\ThirdParty\onnxruntime-win-x64-1.23.2\include\onnxruntime_cxx_api.h" />
+    <ClInclude Include="Intelligence\ThirdParty\onnxruntime-win-x64-1.23.2\include\onnxruntime_cxx_inline.h" />
+    <ClInclude Include="Intelligence\ThirdParty\onnxruntime-win-x64-1.23.2\include\onnxruntime_c_api.h" />
+    <ClInclude Include="Intelligence\ThirdParty\onnxruntime-win-x64-1.23.2\include\onnxruntime_ep_c_api.h" />
+    <ClInclude Include="Intelligence\ThirdParty\onnxruntime-win-x64-1.23.2\include\onnxruntime_ep_device_ep_metadata_keys.h" />
+    <ClInclude Include="Intelligence\ThirdParty\onnxruntime-win-x64-1.23.2\include\onnxruntime_float16.h" />
+    <ClInclude Include="Intelligence\ThirdParty\onnxruntime-win-x64-1.23.2\include\onnxruntime_lite_custom_op.h" />
+    <ClInclude Include="Intelligence\ThirdParty\onnxruntime-win-x64-1.23.2\include\onnxruntime_run_options_config_keys.h" />
+    <ClInclude Include="Intelligence\ThirdParty\onnxruntime-win-x64-1.23.2\include\onnxruntime_session_options_config_keys.h" />
+    <ClInclude Include="Intelligence\ThirdParty\onnxruntime-win-x64-1.23.2\include\onnxruntime_training_cxx_api.h" />
+    <ClInclude Include="Intelligence\ThirdParty\onnxruntime-win-x64-1.23.2\include\onnxruntime_training_cxx_inline.h" />
+    <ClInclude Include="Intelligence\ThirdParty\onnxruntime-win-x64-1.23.2\include\onnxruntime_training_c_api.h" />
+    <ClInclude Include="Intelligence\ThirdParty\onnxruntime-win-x64-1.23.2\include\provider_options.h" />
+    <ClInclude Include="Ipc\Ipccommandrouter.h" />
+    <ClInclude Include="Ipc\NamedPipeServer.h" />
+    <ClInclude Include="Sensors\EtwMonitor.h" />
+    <ClInclude Include="Sensors\IEventSource.h" />
+    <ClInclude Include="Sensors\SensorManager.h" />
+    <ClInclude Include="ThirdParty\concurrentqueue.h" />
+    <ClInclude Include="ThirdParty\lightweightsemaphore.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Core\correlation\ReadMe.md" />
+    <None Include="Core\correlation\scenario.json" />
+    <None Include="packages.config" />
+    <None Include="readme\readme.html" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="CMakeLists.txt" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+    <Import Project="..\..\MySecurityAssistant_Global\packages\Microsoft.ML.OnnxRuntime.1.24.4\build\native\Microsoft.ML.OnnxRuntime.targets" Condition="Exists('..\..\MySecurityAssistant_Global\packages\Microsoft.ML.OnnxRuntime.1.24.4\build\native\Microsoft.ML.OnnxRuntime.targets')" />
+  </ImportGroup>
+  <!-- Dans Backend_Core.vcxproj, après les autres imports -->
+  <Import Project="LocalPaths.props" Condition="Exists('LocalPaths.props')" />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>"C:\vcpkg\installed\x64-windows\include\zlib.h";C:\vcpkg\installed\x64-windows\include\nlohmann\json.hpp;$(VC_IncludePath);$(WindowsSDK_IncludePath);$(MySharedPath);C:\vcpkg\installed\x64-windows\include;C:\Users\Zizou\Desktop\MySecurityAssistant\Src\Backend_CPP\Backend_Core\Sensors;C:\Users\Zizou\Desktop\MySecurityAssistant\Src\Backend_CPP\Backend_Core\ThirdParty;C:\Users\Zizou\Desktop\MySecurityAssistant\Src\Shared;$(MySensorsPath);C:\Users\Zizou\Desktop\MySecurityAssistant\Src\Backend_CPP\Backend_Core\Core;$(MyKrabsPath);$(MyThirdPartyPath);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <ErrorText>This project references NuGet package(s) that are missing on this computer. Use NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>
+    </PropertyGroup>
+    <Error Condition="!Exists('..\..\MySecurityAssistant_Global\packages\Microsoft.ML.OnnxRuntime.1.24.4\build\native\Microsoft.ML.OnnxRuntime.props')" Text="$([System.String]::Format('$(ErrorText)', '..\..\MySecurityAssistant_Global\packages\Microsoft.ML.OnnxRuntime.1.24.4\build\native\Microsoft.ML.OnnxRuntime.props'))" />
+    <Error Condition="!Exists('..\..\MySecurityAssistant_Global\packages\Microsoft.ML.OnnxRuntime.1.24.4\build\native\Microsoft.ML.OnnxRuntime.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\..\MySecurityAssistant_Global\packages\Microsoft.ML.OnnxRuntime.1.24.4\build\native\Microsoft.ML.OnnxRuntime.targets'))" />
+  </Target>
+</Project>

@@ -1,0 +1,15 @@
+
+.vs/
+x64/
+Debug/
+Release/
+*.user
+*.aps
+*.opendb
+*.pdb
+
+
+Src/Backend_CPP/Backend_Core/x64/
+Src/Backend_CPP/Backend_Core/Debug/
+packages/
+
